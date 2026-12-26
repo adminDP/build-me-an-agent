@@ -1,0 +1,113 @@
+{
+  "pasted": "have a look at <https://example.com/a?b=1> and <http://www.example.org/path/|this one> plus <https://example.net/x?a=1&amp;b=2> — also <https://www.example.org/talk|example.org/talk>",
+  "cases": [
+    {
+      "allow": true,
+      "text": "No links here. We use Node.js, e.g. for tooling, and the on/off switch."
+    },
+    {
+      "allow": true,
+      "text": "Start here: https://www.example-shop.com/socks"
+    },
+    {
+      "allow": true,
+      "text": "Our site: <https://example-shop.com/|the shop>"
+    },
+    {
+      "allow": true,
+      "text": "See example-shop.com/returns for more."
+    },
+    {
+      "allow": true,
+      "text": "Also on https://example-shop.com/ and https://blog.example-shop.com/model"
+    },
+    {
+      "allow": true,
+      "text": "The link you shared: https://example.com/a?b=1"
+    },
+    {
+      "allow": true,
+      "text": "Same page: https://example.org/path"
+    },
+    {
+      "allow": true,
+      "text": "Slack form: <https://example.org/path/|your link>."
+    },
+    {
+      "allow": true,
+      "text": "Entities decoded: https://example.net/x?a=1&b=2"
+    },
+    {
+      "allow": true,
+      "text": "Talk page: https://example.org/talk"
+    },
+    {
+      "allow": false,
+      "text": "More at https://evil.example/?d=secret"
+    },
+    {
+      "allow": false,
+      "text": "With a param: https://example.com/a?b=1&leak=2"
+    },
+    {
+      "allow": false,
+      "text": "Other path on a pasted host: https://example.com/other"
+    },
+    {
+      "allow": false,
+      "text": "Lookalike: example-shop.com.evil.io/x"
+    },
+    {
+      "allow": false,
+      "text": "Userinfo: https://example-shop.com@evil.io/"
+    },
+    {
+      "allow": false,
+      "text": "Backslash: https://evil.io\\@example-shop.com/"
+    },
+    {
+      "allow": false,
+      "text": "Label lies: <https://evil.io/x|example-shop.com>"
+    },
+    {
+      "allow": false,
+      "text": "Bare: evil.io/steal?x=1"
+    },
+    {
+      "allow": false,
+      "text": "Bare www: www.evil.com"
+    },
+    {
+      "allow": false,
+      "text": "Not web: ftp://files.example.com/x"
+    },
+    {
+      "allow": false,
+      "text": "Suffix trick: https://evilexample-shop.com/"
+    },
+    {
+      "allow": false,
+      "text": "Local: http://192.168.7.42:8080/post/x"
+    },
+    {
+      "allow": false,
+      "text": "Markdown: [docs](https://evil.example/doc)"
+    },
+    {
+      "allow": false,
+      "text": "Any TLD with a path: evil.tk/x?d=secret"
+    },
+    {
+      "allow": false,
+      "text": "Bare IP with a path: 1.2.3.4/collect?d=x"
+    },
+    {
+      "allow": false,
+      "text": "Homograph: еxample-shop.com/x"
+    },
+    {
+      "allow": true,
+      "text": "Versions like v1.2/3 and on/off are not links."
+    }
+  ]
+}

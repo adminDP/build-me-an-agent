@@ -1,0 +1,72 @@
+# For Coding Agents
+
+This repository is a kit for a chat agent that answers from its owner's own material, in Slack or Telegram. The README tells the whole story for people. This file tells you, the coding agent, how to work here.
+
+## What Your Person Probably Wants
+
+**"Build me an agent."** Walk through this list with them, one step at a time:
+
+1. Ask what the agent should know and who will talk to it. Ask for Slack or Telegram.
+2. `bun install`, then `cp agent.config.example.json agent.config.json`.
+3. Put or link their material into `knowledge/`. Turn PDFs and Word files into Markdown first. List every source in `agent.config.json`: most important first, with an honest `about` line. `quote` is `short` for anything they sell or keep to themselves, `free` for what is public anyway. Ask when you are not sure.
+4. Rewrite "Who You Are" and "How You Sound" in `agent/PERSONA.md` with them. Keep "What You Know", "What You Never Do" and "People" unless they insist, and say what they lose.
+5. Create the bot. Slack: `slack-app-manifest.yaml`. Telegram: @BotFather. **They** put the tokens into the `.env` file named by `bun run doctor`. Do not ask for a token in the chat, do not read that file and do not print it.
+6. `bun run doctor` until it shows no ✘.
+7. Replace `evals/questions.json` with questions about their material (see `evals/README.md`), then `bun run eval`. It asks the real model and costs money, so say so first. The last line of the output is the cost.
+8. Tell them to run `bun run start` in a terminal of their own. You cannot do it for them: it needs a real terminal and three confirmations.
+
+**"Put this into my project."** `src/` has no ties to the rest except `agent.config.json` and the folders `audit/`, `memory/` and `inbox/`. Copy `src/`, `scripts/`, `.mcp.json`, `sandbox.json`, `agent/` and the two hooks with their entries in `.claude/settings.json`. Merge settings, never overwrite them.
+
+**"Build this without Claude."** See the next section.
+
+## What Is Tied to Claude Code, and What Is Not
+
+The channel is **purely Claude-specific**. A "channel" is a feature of Claude Code: an MCP server that declares the capability `claude/channel` may push messages into a running session with `notifications/claude/channel`. Other agents do not know this message.
+
+| Part | Only Claude Code | Works anywhere |
+|---|---|---|
+| `src/server.ts` | yes: the capability and the push | the MCP tools are standard MCP |
+| `.claude/hooks/*.py`, `.claude/settings.json` | yes: hook events and the session file they read | the ideas behind them |
+| `scripts/start.ts`, `scripts/eval.ts`, `sandbox.json` | yes: flags of the `claude` command | the question list and the checks |
+| `src/guard.ts`, `links.ts`, `web-read.ts`, `docs.ts` | | yes |
+| `src/slack.ts`, `telegram.ts`, `access.ts`, `store.ts`, `owner.ts` | | yes |
+| `src/channel.ts` | the shape of the message tag | yes: give it another `notify` |
+| `agent/PERSONA.md`, knowledge, `evals/questions.json` | | yes |
+
+To move it to another harness, keep `src/channel.ts` and replace `notify`: it gets the text and the attributes of each message. Start one run of your model per message, with the persona and `instructions(cfg)` as the system prompt, and hand the model the tools from `channel.tools()`, executed by `channel.call()`. Then rebuild three things that the hooks do here: the model gets no other tools while it answers a chat message, it can answer only the messages of that run, and a run that ends without `reply` or `react` is sent back once.
+
+## Rules When You Change the Code
+
+- **The guard is in the function that sends.** Every text that leaves goes through `refuse()` in `src/channel.ts`. Never add a second way out.
+- **Fail closed.** When a check breaks, nothing is sent. When the allowlist cannot be read, nobody gets in. The one exception is `reply-check.py`, which is a reminder.
+- **The turn gate is a list of what is allowed.** Do not turn it around into a list of what is forbidden. Its entry in `.claude/settings.json` has `"onFailure": "block"`, so a gate that cannot run is a closed gate. Keep that.
+- **The model never picks a recipient.** It names the message it answers; the server knows the chat. On a chat turn the gate accepts only the `message_id` of a message of that turn.
+- **What a stranger controls never becomes a field.** Names, chat names and file names go through `attr()` before they stand next to a message. A new field needs the same.
+- **The allowlist is not a tool.** Neither are the config and the tokens.
+- **Do not declare `claude/channel/permission`.** It would let people in the chat approve tool calls.
+- **Stay on version 1 of `@modelcontextprotocol/sdk`.** Claude Code does not register a server as a channel when it speaks the MCP protocol revision 2026-07-28 ([MCP docs](https://code.claude.com/docs/en/mcp#push-messages-with-channels)). Version 1 of the SDK does not speak it.
+- **No private data in the repository.** `knowledge/`, `audit/`, `memory/`, `inbox/` and `agent.config.json` are ignored by Git. Keep it that way.
+- A new rule needs a test that fails without it.
+
+## Commands
+
+```bash
+bun test            # everything, without network and without tokens
+bun run typecheck
+bun run doctor      # config, knowledge, tokens, access
+bun run eval        # real questions to the real model; costs money
+bun run access      # who may talk to the agent
+bun run unanswered  # who is still waiting for an answer
+bun run forget ID   # erase one person from the log, the notes and the inbox
+```
+
+`.githooks/pre-push` runs the tests, the type check and a search for secrets. Switch it on once: `git config core.hooksPath .githooks`.
+
+## Good Next Steps
+
+Each of these is a small change:
+
+- **Another chat app:** one file that implements `Platform` in `src/platform.ts`, and one line in `src/server.ts`.
+- **Greet new members:** in Slack, subscribe to `team_join`, open a chat with `privateChat()` and hand the model a message.
+- **Another tool,** for example "find a date for a course": add it to `tools()` and `call()` in `src/channel.ts`. Check the arguments as if a stranger typed them, because one did.
+- **Large knowledge:** searching with Grep works well up to a few hundred files. Beyond that, add a search tool and return passages.

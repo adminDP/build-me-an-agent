@@ -1,0 +1,43 @@
+# Create the app at https://api.slack.com/apps -> Create New App -> From a manifest.
+display_information:
+  name: Sockbearbeiter
+  description: Answers questions from our own material
+features:
+  bot_user:
+    display_name: Sockbearbeiter
+    always_online: false
+  app_home:
+    home_tab_enabled: false
+    # Without these two lines nobody can write to the app privately.
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - im:history
+      - channels:history
+      - groups:history
+      - mpim:history
+      - channels:read
+      - groups:read
+      - mpim:read
+      - chat:write
+      - im:write # the private notes to you
+      - reactions:write
+      - files:read
+      - users:read # names instead of IDs
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+      - message.im
+      - message.mpim
+      - message.channels
+      - message.groups
+  interactivity:
+    is_enabled: false
+  # The agent opens the connection. No public address needed.
+  socket_mode_enabled: true
+  org_deploy_enabled: false
+  token_rotation_enabled: false

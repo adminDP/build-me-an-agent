@@ -1,0 +1,15 @@
+node_modules/
+# Your agent, not the kit
+agent.config.json
+knowledge/*
+!knowledge/README.md
+.claude/settings.local.json
+# Other people's words
+audit/
+memory/
+inbox/
+evals/results/
+# Secrets never belong here. They live in ~/.build-me-an-agent/<name>/.env
+.env
+.env.*
+.DS_Store

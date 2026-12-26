@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "agent": {
+      "command": "bun",
+      "args": ["run", "src/server.ts"],
+      "env": {
+        "AGENT_LIVE": "${AGENT_LIVE:-}",
+        "AGENT_STATE_DIR": "${AGENT_STATE_DIR:-}",
+        "AGENT_EVAL_DIR": "${AGENT_EVAL_DIR:-}"
+      }
+    }
+  }
+}

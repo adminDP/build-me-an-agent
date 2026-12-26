@@ -1,0 +1,10 @@
+{
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "network": { "allowedDomains": [] },
+    "filesystem": {
+      "denyRead": ["~/.ssh", "~/.aws", "~/.gnupg", "~/.config", "~/.netrc", "~/Library", "~/Documents", "~/Desktop", "~/Downloads", "~/.build-me-an-agent"]
+    }
+  }
+}

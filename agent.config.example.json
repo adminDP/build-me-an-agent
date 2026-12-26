@@ -1,0 +1,34 @@
+{
+  "$comment": "Copy to agent.config.json. Every setting is explained in src/config.ts and in the README.",
+  "name": "Sockbearbeiter",
+  "platform": "slack",
+  "owner": { "name": "Your Name", "userId": "" },
+  "knowledge": [
+    {
+      "path": "samples/lost-socks/handbook.md",
+      "about": "The official handbook of the Department of Lost Socks. The main source: it wins over everything below.",
+      "quote": "short"
+    },
+    {
+      "path": "samples/lost-socks/wiki",
+      "about": "Wiki pages on special cases: Bavarian socks, Tyrolean socks, the job of the Sockbearbeiter.",
+      "quote": "short"
+    },
+    {
+      "path": "samples/lost-socks/posts",
+      "about": "Blog posts by date. Good for stories and events. Rules and fees in old posts may be outdated.",
+      "quote": "free"
+    }
+  ],
+  "maxQuoteChars": 220,
+  "ownDomains": ["example.com"],
+  "allowEmails": [],
+  "forbidden": [
+    { "label": "internal project name", "pattern": "\\bproject darning needle\\b" }
+  ],
+  "ownerNotes": true,
+  "messagesPerHour": 30,
+  "retentionDays": 90,
+  "extraChannelTools": [],
+  "timezone": "Europe/Berlin"
+}

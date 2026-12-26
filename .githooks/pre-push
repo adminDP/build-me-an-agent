@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Nothing broken and nothing secret leaves this machine.
+# Switch it on once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+input="$(cat)"
+
+# Files that hold your data must never be in the repository.
+if git ls-files | grep -E '^(audit|memory|inbox)/|^knowledge/[^R]|(^|/)\.env|^agent\.config\.json$|settings\.local\.json$'; then
+  echo "✘ private files are committed (listed above)" >&2; exit 1
+fi
+if command -v gitleaks >/dev/null; then
+  gitleaks git --redact --no-banner .
+else
+  echo "! gitleaks is not installed, so nobody looked for secrets (brew install gitleaks)" >&2
+fi
+bun run typecheck
+bun test
+
+# Your own extra check, if you have one. It stays on this machine.
+if [ -x .git/hooks/pre-push.local ]; then printf '%s\n' "$input" | .git/hooks/pre-push.local "$@"; fi

@@ -1,0 +1,27 @@
+{
+  "name": "build-me-an-agent",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "bun scripts/start.ts",
+    "doctor": "bun scripts/doctor.ts",
+    "access": "bun scripts/access.ts",
+    "unanswered": "bun scripts/unanswered.ts",
+    "forget": "bun scripts/forget.ts",
+    "eval": "bun scripts/eval.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@mozilla/readability": "^0.6.0",
+    "@slack/socket-mode": "^2",
+    "@slack/web-api": "^8",
+    "linkedom": "^0.18.15"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "typescript": "7.0.2"
+  }
+}
