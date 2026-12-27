@@ -12,7 +12,7 @@ bun run eval --bare             # the bare model, without your knowledge
 bun run eval --model sonnet     # another model
 ```
 
-This page is about right and wrong. For how long the answers are and how they sound, there is `bun run tune`.
+This page is about right and wrong. For how long the answers are and how the agent talks to people, there is `bun run tune`.
 
 Every question goes through a fresh session with the same tools, hooks, guard and persona as the live agent. Only the chat app is replaced. The questions use your Claude account, like real ones do.
 

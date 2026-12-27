@@ -1,5 +1,5 @@
 /**
- * bun run tune: find out how you like the answers. Needs no chat app and no tokens.
+ * bun run tune: tune the agent: how long its answers are, and how it talks to people. Needs no chat app and no tokens.
  *
  *   bun run tune                                  ask, read, say "shorter" or "longer", until it is right
  *   bun run tune --show                           what is saved now
@@ -16,30 +16,30 @@
 
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import { LENGTHS, loadConfig, MAX_WISHES, type AgentConfig, type Answers, type Length } from '../src/config'
-import { describe, saveAnswers } from '../src/tuning'
+import { LENGTHS, loadConfig, MAX_WISHES, type AgentConfig, type Preferences, type Length } from '../src/config'
+import { describe, savePreferences } from '../src/tuning'
 import { ask } from './eval'
 
-const START: Answers = { length: 'short', wishes: [] }
+const START: Preferences = { length: 'short', wishes: [] }
 
 /** What the person typed about the last answer. Anything that is not one of the short words is a wish. */
-export function next(now: Answers, typed: string): { answers: Answers; done?: boolean; note?: string } {
+export function next(now: Preferences, typed: string): { preferences: Preferences; done?: boolean; note?: string } {
   const t = typed.trim()
   const step = (by: number) => {
     const i = LENGTHS.indexOf(now.length) + by
-    if (!LENGTHS[i]) return { answers: now, note: `It is already "${now.length}". Say in your own words what you want, for example "at most 20 words".` }
-    return { answers: { ...now, length: LENGTHS[i] } }
+    if (!LENGTHS[i]) return { preferences: now, note: `It is already "${now.length}". Say in your own words what you want, for example "at most 20 words".` }
+    return { preferences: { ...now, length: LENGTHS[i] } }
   }
-  if (/^(f|fine|ok|okay|good|yes|y|done)[.!]?$/i.test(t)) return { answers: now, done: true }
+  if (/^(f|fine|ok|okay|good|yes|y|done)[.!]?$/i.test(t)) return { preferences: now, done: true }
   if (/^(s|shorter|less)[.!]?$/i.test(t)) return step(-1)
   if (/^(l|longer|more)[.!]?$/i.test(t)) return step(1)
-  if (!t) return { answers: now, note: 'Type shorter, longer, fine, or what should be different.' }
-  if (now.wishes.length >= MAX_WISHES) return { answers: now, note: `That would be more than ${MAX_WISHES} wishes. Edit "answers" in agent.config.json.` }
-  return { answers: { ...now, wishes: [...now.wishes, t] } }
+  if (!t) return { preferences: now, note: 'Type shorter, longer, fine, or what should be different.' }
+  if (now.wishes.length >= MAX_WISHES) return { preferences: now, note: `That would be more than ${MAX_WISHES} wishes. Edit "preferences" in agent.config.json.` }
+  return { preferences: { ...now, wishes: [...now.wishes, t] } }
 }
 
-async function answer(cfg: AgentConfig, answers: Answers | undefined, q: string, model: string[]) {
-  const r = await ask({ q }, { ...cfg, answers }, model, false)
+async function answer(cfg: AgentConfig, preferences: Preferences | undefined, q: string, model: string[]) {
+  const r = await ask({ q }, { ...cfg, preferences }, model, false)
   if (r.error || !r.answer) throw new Error(r.error ?? 'no answer was sent')
   const text = r.answer
   return { text, words: text.trim().split(/\s+/).length, usd: r.usd }
@@ -67,20 +67,20 @@ async function main() {
   const model = m ? ['--model', m] : []
   const file = join(root, 'agent.config.json')
 
-  if (reset) { saveAnswers(root, undefined); console.log('Forgotten. agent/PERSONA.md decides again.'); return }
-  if (show) { console.log(cfg.answers ? describe(cfg.answers) : 'Not tuned yet. agent/PERSONA.md decides.'); return }
+  if (reset) { savePreferences(root, undefined); console.log('Forgotten. agent/PERSONA.md decides again.'); return }
+  if (show) { console.log(cfg.preferences ? describe(cfg.preferences) : 'Not tuned yet. agent/PERSONA.md decides.'); return }
 
   const changed = length || wishes.length
-  const wanted: Answers | undefined = changed
-    ? { length: (length as Length) ?? cfg.answers?.length ?? START.length, wishes: wishes.length ? wishes : cfg.answers?.wishes ?? [] }
-    : cfg.answers
+  const wanted: Preferences | undefined = changed
+    ? { length: (length as Length) ?? cfg.preferences?.length ?? START.length, wishes: wishes.length ? wishes : cfg.preferences?.wishes ?? [] }
+    : cfg.preferences
   if (q) {
     const a = await answer(cfg, wanted, q, model)
     console.log(`${a.text}\n\n(${a.words} words, about $${a.usd.toFixed(2)}, ${wanted ? describe(wanted) : 'not tuned yet'})`)
   }
   if (save) {
     const final = wanted ?? START
-    saveAnswers(root, final)
+    savePreferences(root, final)
     console.log(`Saved in ${file}: ${describe(final)}`)
   }
   if (q || save) return
@@ -88,10 +88,10 @@ async function main() {
   if (!process.stdin.isTTY) stop('This needs a terminal. From a script, use --ask, --length, --wish and --save.')
 
   const rl = createInterface({ input: process.stdin, output: process.stdout })
-  console.log(`Let's tune the answers of ${cfg.name}. Now: ${cfg.answers ? describe(cfg.answers) : 'not tuned yet'}.\n`)
+  console.log(`Let's tune ${cfg.name}. Now: ${cfg.preferences ? describe(cfg.preferences) : 'not tuned yet'}.\n`)
   let question = ''
   while (!question) question = (await rl.question('Your question, the way one of your people would ask it:\n> ')).trim()
-  let now = cfg.answers ?? START
+  let now = cfg.preferences ?? START
   let usd = 0
   for (let again = true; ;) {
     if (again) {
@@ -104,10 +104,10 @@ async function main() {
     if (r.note) console.log(r.note)
     if (r.done) break
     again = !r.note
-    now = r.answers
+    now = r.preferences
   }
   rl.close()
-  saveAnswers(root, now)
+  savePreferences(root, now)
   console.log(`\nSaved: ${describe(now)}. The running agent uses it from the next message on.\nCost: about $${usd.toFixed(2)}`)
 }
 

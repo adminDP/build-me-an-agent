@@ -14,7 +14,7 @@ You don't have to type much of it. Open this folder in Claude Code or another co
 
 1. [What You Get](#what-you-get)
 2. [What an Agent Is Made Of](#what-an-agent-is-made-of)
-3. [Who Is It? The Persona](#who-is-it-the-persona), with [Tune the Answers](#tune-the-answers)
+3. [Who Is It? The Persona](#who-is-it-the-persona), with [Tune the Agent](#tune-the-agent)
 4. [What Does It Know? Wiring Your Content](#what-does-it-know-wiring-your-content)
 5. [How Does It Hear and Speak? The Channel](#how-does-it-hear-and-speak-the-channel)
 6. [What Can It Do? A Short List of Tools](#what-can-it-do-a-short-list-of-tools)
@@ -112,37 +112,45 @@ add a fact, a number, a name, a date, an explanation or advice.
 
 The server repeats the same rule each time the agent starts (the function `instructions()` in [`src/channel.ts`](src/channel.ts)), together with the list of your sources. And since a rule in a text is a request and not a lock, the [evals](#does-it-work-tests-and-evals) check whether the agent follows it.
 
-### Tune the Answers
+### Tune the Agent
 
-How long should an answer be? It is hard to say in advance, and easy to say once you have read one. So the agent finds it out with you.
+How long should an answer be, and how friendly? Should the agent ask back first, and when should it pass somebody on to you? It is hard to say in advance, and easy to say once you have read a few answers. So the agent finds it out with you.
 
-On its first start with your user ID, it writes to you and offers a small test. You ask a question, it answers, and you say "shorter", "longer" or what else should be different. Then it answers the same question again. You repeat that until you like it.
+On its first start with your user ID, it writes to you and offers a small test. You ask a question, it answers, and you say "shorter", "longer" or what else it should do differently. Then it answers the same question again. You repeat that until you like it.
 
 > **You:** How do I get my sock back?
 >
 > **Sockbearbeiter:** Apply with Form ES-17b: … Shorter, longer, or fine?
 >
-> **You:** No lists please, and a bit warmer.
+> **You:** No lists please, a bit warmer, and ask first if the sock is Bavarian.
 >
-> **Sockbearbeiter:** Sorry to hear about your sock! Look behind the washing machine first …
+> **Sockbearbeiter:** Sorry to hear about your sock! Is it a Bavarian one? …
+
+You can change how the agent talks to people:
+
+- how long its answers are
+- its tone and its language
+- how it greets somebody
+- what it asks back
+- when it passes somebody on to a human
 
 You can do this again at any time:
 
 - **In your private chat with the agent,** write `tune`.
 - **In the terminal,** run `bun run tune`. This needs no chat app, so you can do it before you have a bot. It asks the real model, and each answer costs what a real answer costs.
 
-The result is saved as `answers` in `agent.config.json`, and you can also edit it there:
+The result is saved as `preferences` in `agent.config.json`, and you can also edit it there:
 
 ```json
-"answers": {
+"preferences": {
   "length": "short",
-  "wishes": ["Write in flowing prose, no lists.", "Sound a bit warmer."]
+  "wishes": ["Write in flowing prose, no lists.", "Sound a bit warmer.", "Ask first if the sock is Bavarian."]
 }
 ```
 
-`length` is `very short`, `short`, `medium` or `detailed`. A wish is one sentence in your own words. The server puts both next to each message that the agent gets, so they apply to everybody who writes, from the next message on. The length you choose here wins over the one in the persona.
+`length` is `very short`, `short`, `medium` or `detailed`. A wish is one sentence in your own words. The server puts both next to each message that the agent gets, like a small addition to its instructions. They apply to everybody who writes, from the next message on, and they win over "How You Sound" in the persona.
 
-This is the only setting that can be changed from a chat. The server accepts it only from your user ID in your private chat, and it tells you each time what it saved. A wish can change how the agent sounds. The guard, the sources and the list of people stay as they are ([`src/tuning.ts`](src/tuning.ts)).
+These preferences are the only setting that can be changed from a chat. The server accepts them only from your user ID in your private chat, and it tells you each time what it saved. The guard, the sources and the list of people stay as they are ([`src/tuning.ts`](src/tuning.ts)).
 
 ### Two Jobs in One Folder
 
@@ -262,7 +270,7 @@ The agent has six tools of its own, and they are all in [`src/channel.ts`](src/c
 | `read_url` | reads a web page that a person pasted |
 | `read_file` | opens a file that a person sent |
 | `remember` | keeps one short note about a person |
-| `tune` | saves how you like the answers, and works only for you |
+| `tune` | saves how you want the agent to be, and works only for you |
 
 Look at what `reply` asks for. The model gives the ID of the message it answers and the text. It can't say "send this to that channel", because there is no such field. The server knows where the message came from and sends the answer there.
 
@@ -611,9 +619,9 @@ Claude Code asks you to confirm the folder, the server of this project and the u
 
 Now write to your bot privately. It answers with your user ID. Put the ID into `agent.config.json` as `owner.userId`, stop the agent and start it again.
 
-Now the agent writes to you first and offers to [tune its answers](#tune-the-answers) with you. You can do that right away, or later with the word `tune`.
+Now the agent writes to you first and offers a [tuning](#tune-the-agent). You can do that right away, or later with the word `tune`.
 
-**Step 6. Make it yours.** Wire your content, rewrite the first two parts of the persona, and write ten questions about your material. Run `bun run eval` until the answers are right, and [`bun run tune`](#tune-the-answers) until you like how they sound.
+**Step 6. Make it yours.** Wire your content, rewrite the first two parts of the persona, and write ten questions about your material. Run `bun run eval` until the answers are right, and [`bun run tune`](#tune-the-agent) until you like how the agent talks to people.
 
 **Step 7. Invite people slowly.** Let two or three people in with `bun run access` and read the notes you get. Open it to more when you are no longer surprised by them.
 
@@ -631,7 +639,7 @@ The agent is awake as long as this session is open and the computer doesn't slee
 | "NOT sent. The guard refused it" | Read the reason in brackets. If it is a false alarm, change the config, for example `ownDomains` or `allowEmails`. |
 | "blocked by org policy" at the start | Your Claude organization has not allowed channels. Ask its owner. |
 | Tool calls fail with "hook error" or "The turn gate failed" | The turn gate can't run, so everything stays closed. Is `python3` installed? Does `agent.config.json` still parse? |
-| The answers are too long or too short | [Tune the answers](#tune-the-answers): write `tune` to the agent, or run `bun run tune`. |
+| The answers are too long, too short or in the wrong tone | [Tune the agent](#tune-the-agent): write `tune` to the agent, or run `bun run tune`. |
 | It says that its material has no answer, and it has one | Search the file for the words in the question. Often they aren't there. Then change the page or the `about` line. |
 
 ## What This Kit Does Not Solve

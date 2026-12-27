@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { loadConfig, type AgentConfig } from '../src/config'
 import { Store } from '../src/store'
-import { styleLine } from '../src/tuning'
+import { preferencesLine } from '../src/tuning'
 import { attr } from '../src/channel'
 import { claudeArgs, CLAUDE_ENV } from './start'
 
@@ -74,7 +74,7 @@ async function claude(args: string[], prompt: string, env: Record<string, string
 
 const PLAIN = ['--tools', '', '--strict-mcp-config', '--setting-sources', 'local', '--settings', join(root, 'sandbox.json')]
 
-/** One question to the agent, as somebody it doesn't know yet. The style comes from cfg.answers, as in the live agent. */
+/** One question to the agent, as somebody it doesn't know yet. The preferences come from the config, as in the live agent. */
 export async function ask(q: Pick<Question, 'q'>, cfg: AgentConfig, model: string[], bare: boolean) {
   if (bare) {
     // In an empty folder, so that no CLAUDE.md of ours helps it.
@@ -84,7 +84,7 @@ export async function ask(q: Pick<Question, 'q'>, cfg: AgentConfig, model: strin
   const dir = mkdtempSync(join(tmpdir(), 'agent-eval-'))
   const store = new Store(dir)
   store.log({ dir: 'in', ref: 'eval1', chat: 'eval', id: '1', user: 'eval-user', userName: 'Robin', dm: true, addressed: true, text: q.q })
-  const prompt = `<channel source="agent" message_id="eval1" user="Robin" where="private chat" addressed="true"${cfg.answers ? ` style="${attr(styleLine(cfg.answers))}"` : ''}>\n${q.q}\n</channel>`
+  const prompt = `<channel source="agent" message_id="eval1" user="Robin" where="private chat" addressed="true"${cfg.preferences ? ` preferences="${attr(preferencesLine(cfg.preferences))}"` : ''}>\n${q.q}\n</channel>`
   const r = await claude([...claudeArgs(cfg), ...model], prompt, { ...CLAUDE_ENV, AGENT_EVAL_DIR: dir })
   // What counts is what the person would have seen, not what the model wrote on the screen.
   const answer = new Store(dir).rows().filter(x => x.dir === 'out' && !x.blocked && !x.kind).map(x => x.text).join('\n\n')

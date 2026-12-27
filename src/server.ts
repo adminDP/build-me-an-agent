@@ -93,7 +93,7 @@ async function main() {
   setInterval(prune, 24 * 3600_000).unref()
   if (!cfg.owner.userId) say('setup mode: write to the bot privately to get your user ID.')
   await platform.start(m => channel.inbound(m))
-  await channel.offerTuning().catch(e => say(`the offer to tune the answers was not sent: ${e?.data?.error ?? e?.message ?? e}`))
+  await channel.offerTuning().catch(e => say(`the offer to tune the agent was not sent: ${e?.data?.error ?? e?.message ?? e}`))
 }
 
 main().catch(e => { say(e?.data?.error ?? e?.message ?? String(e)); process.exit(1) })

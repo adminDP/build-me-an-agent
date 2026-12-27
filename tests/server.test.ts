@@ -63,7 +63,7 @@ test('a message comes in, the answer goes out, a leak does not', async () => {
   expect(good.isError).toBe(false)
   const out = calls.filter(c => c.method === 'sendMessage').map(c => c.body)
   expect(out).toHaveLength(2)
-  expect(out[0].text).toContain('Ask me a question') // the first start offers to tune the answers
+  expect(out[0].text).toContain('Ask me a question') // the first start offers to tune the agent
   expect(out[1]).toMatchObject({ chat_id: '1111', text: 'In the <b>duvet cover</b>.' })
 }, 20_000)
 
