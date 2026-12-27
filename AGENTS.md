@@ -6,14 +6,15 @@ This repository is a kit for a chat agent that answers from its owner's own mate
 
 **"Build me an agent."** Walk through this list with them, one step at a time:
 
-1. Ask what the agent should know and who will talk to it. Ask for Slack or Telegram.
-2. `bun install`, then `cp agent.config.example.json agent.config.json`.
-3. Put or link their material into `knowledge/`. Turn PDFs and Word files into Markdown first. List every source in `agent.config.json`: most important first, with an honest `about` line. `quote` is `short` for anything they sell or keep to themselves, `free` for what is public anyway. Ask when you are not sure.
-4. Rewrite "Who You Are" and "How You Sound" in `agent/PERSONA.md` with them. Keep "What You Know", "What You Never Do" and "People" unless they insist, and say what they lose.
-5. Create the bot. Slack: `slack-app-manifest.yaml`. Telegram: @BotFather. **They** put the tokens into the `.env` file named by `bun run doctor`. Do not ask for a token in the chat, do not read that file and do not print it.
-6. `bun run doctor` until it shows no ✘.
-7. Replace `evals/questions.json` with questions about their material (see `evals/README.md`), then `bun run eval`. It asks the real model and costs money, so say so first. The last line of the output is the cost.
-8. Tell them to run `bun run start` in a terminal of their own. You cannot do it for them: it needs a real terminal and three confirmations.
+1. Before you install anything, tell them where the agent lives: it is a Claude Code session on a computer, by default this one, and it answers only while that session is open and the computer is awake. Ask whether that is fine for them. If not, or if they are not sure, go through "Where Should It Live?" in the README with them. Trying it here first and moving it later works too, and the README has the steps for the move.
+2. Ask what the agent should know and who will talk to it. Ask for Slack or Telegram. If other people will talk to it, tell them now to plan for an API key from the Claude Console instead of their Claude plan (README, "Who Pays for the Answers?").
+3. `bun install`, then `cp agent.config.example.json agent.config.json`.
+4. Put or link their material into `knowledge/`. Turn PDFs and Word files into Markdown first. List every source in `agent.config.json`: most important first, with an honest `about` line. `quote` is `short` for anything they sell or keep to themselves, `free` for what is public anyway. Ask when you are not sure.
+5. Rewrite "Who You Are" and "How You Sound" in `agent/PERSONA.md` with them. Ask how long the answers should be, show them one short and one longer example, and keep a line about the length in "How You Sound". Keep "What You Know", "What You Never Do" and "People" unless they insist, and say what they lose.
+6. Create the bot. Slack: `slack-app-manifest.yaml`. Telegram: @BotFather. **They** put the tokens into the `.env` file named by `bun run doctor`. Do not ask for a token in the chat, do not read that file and do not print it.
+7. `bun run doctor` until it shows no ✘.
+8. Replace `evals/questions.json` with questions about their material (see `evals/README.md`), then `bun run eval`. It asks the real model and costs money, so say so first. The last line of the output is the cost.
+9. Tell them to run `bun run start` in a terminal of their own. You cannot do it for them: it needs a real terminal and three confirmations. Say once more that the agent stops when they close that window, and offer to help them move it to the place they chose in step 1.
 
 **"Put this into my project."** `src/` has no ties to the rest except `agent.config.json` and the folders `audit/`, `memory/` and `inbox/`. Copy `src/`, `scripts/`, `.mcp.json`, `sandbox.json`, `agent/` and the two hooks with their entries in `.claude/settings.json`. Merge settings, never overwrite them.
 

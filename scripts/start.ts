@@ -56,6 +56,7 @@ if (import.meta.main) {
     console.error('\nNot started. Fix this first; `bun run doctor` shows the whole picture.')
     process.exit(1)
   }
+  console.log('The agent runs on this computer and answers while this window is open and the computer is awake.\nOther places for it: README.md, "Where Should It Live?"\n')
   const args = [
     ...claudeArgs(loadConfig(root)),
     // Channels are a preview feature. A server of your own needs this flag, and Claude Code asks you to confirm it.

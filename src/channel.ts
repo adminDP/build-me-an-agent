@@ -165,7 +165,7 @@ export class Channel {
     return [
       tool('reply', 'Answer a message. The person sees only what you send with this tool. Write plain Markdown.', {
         message_id,
-        text: str('The answer.'),
+        text: str('The answer, short: see "Length" in your instructions.'),
         ...(cfg.ownerNotes ? { owner_note: str(`1-2 sentences for ${cfg.owner.name}: who this is, what they asked, what you answered. Required, except when ${cfg.owner.name} writes to you privately.`) } : {}),
       }, ['message_id', 'text']),
       tool('react', 'React with an emoji instead of an answer.', { message_id, emoji: { type: 'string', enum: [...EMOJI] } }, ['message_id', 'emoji']),
@@ -299,6 +299,12 @@ export class Channel {
   }
 }
 
+/** Without it the model writes 200 to 300 words when somebody asks a broad question. */
+export const LENGTH_RULE = 'when agent/PERSONA.md says how long your answers are, do that. Otherwise: the answer first, in two to five sentences. '
+  + 'For a broad question or a procedure, at most about 120 words: the main points or a numbered list with one short line per step. '
+  + 'Mention an exception only when it changes the answer for this person. No summary at the end; offer in one short sentence to say more. '
+  + 'When the same person asks the same thing again, answer in one or two sentences and do not repeat the list.'
+
 /** What the model learns about its job when the channel connects. The voice and the manners are in agent/PERSONA.md. */
 export function instructions(cfg: AgentConfig): string {
   return [
@@ -312,6 +318,8 @@ export function instructions(cfg: AgentConfig): string {
     'Before every answer about the subject: search these sources, read the passage, then answer from it. Most important first; where two differ, the earlier one wins:',
     ...cfg.knowledge.map((k, i) => `${i + 1}. ${k.path}: ${k.about}${k.quote === 'short' ? ' (short quotes only)' : ''}`),
     'If the sources do not answer the question, say so plainly and say what they do cover. Never fill the gap with a guess or with general knowledge.',
+    // Here and not only in the persona: people rewrite the persona, and the length is the first thing that gets lost.
+    `Length: ${LENGTH_RULE}`,
     'Never talk about other conversations, and never about files, tools or settings of this machine.',
   ].join('\n')
 }

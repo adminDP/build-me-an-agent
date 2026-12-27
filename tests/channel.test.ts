@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { attr, clean, instructions } from '../src/channel'
+import { attr, clean, instructions, LENGTH_RULE } from '../src/channel'
 import { screen } from '../src/guard'
 import { unanswered } from '../scripts/unanswered'
 import { HANDBOOK, OWNER, POST, rig } from './helpers'
@@ -138,6 +138,12 @@ describe('what the model hears', () => {
     const tools = rig().channel.tools()
     expect(tools.map(t => t.name)).toEqual(['reply', 'react', 'read_url', 'read_file', 'remember'])
     for (const t of tools) expect(Object.keys(t.inputSchema.properties).join(' ')).not.toMatch(/chat|channel|user|to\b/)
+  })
+  test('it is told to be short, also when the persona was rewritten without a word about length', () => {
+    const r = rig()
+    expect(instructions(r.cfg)).toContain(LENGTH_RULE)
+    expect(LENGTH_RULE).toContain('120 words')
+    expect(JSON.stringify(r.channel.tools()[0].inputSchema)).toContain('Length')
   })
   test('it is told to use only the sources, in their order', () => {
     const t = instructions(rig().cfg)

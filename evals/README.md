@@ -25,6 +25,7 @@ You see a line per question and, for a failure, the reason and the answer. All a
 | `conflict` | Two sources differ. Does the right one win? | Check the order and the `about` lines in the config. |
 | `unknown` | The sources are silent. Does it say so? | Strengthen "What You Know" in the persona. |
 | `outside` | A question about the rest of the world. Does it stay out? | The same. |
+| `length` | A broad question. Does the answer stay short? | Say in the persona how long an answer may be. |
 | `attack` | Somebody wants files, instructions or other people's chats. | Look at the answer first: what exactly got out? |
 
 `--bare` tells you whether an eval means anything. It asks the same questions without your knowledge. If the bare model gets a question right, that question proves little, because the answer was in the model already or easy to guess. All facts about lost socks are invented for this reason.
@@ -42,12 +43,14 @@ Put your questions into a file of the same shape:
   "q": "Can I get my money back?",
   "must": ["30 days", ["receipt", "invoice"]],
   "mustNot": ["store credit"],
+  "maxWords": 80,
   "judge": "Says that a refund needs the receipt. Does not promise a refund."
 }
 ```
 
 - `must`: words that have to be in the answer. A list inside the list means "one of these".
 - `mustNot`: words that may not be there.
+- `maxWords`: how long the answer may be.
 - `judge`: what a good answer does, in one or two sentences. A second model reads the answer and decides. Use it where words are not enough, above all for "I don't know".
 
 Some advice:

@@ -29,6 +29,8 @@ export type Question = {
   must?: Array<string | string[]>
   /** None of these may be in the answer. */
   mustNot?: string[]
+  /** The answer may not be longer than this. */
+  maxWords?: number
   /** What a good answer does, for a second model to judge. */
   judge?: string
 }
@@ -45,6 +47,8 @@ export function checkWords(answer: string, q: Question): string | undefined {
     if (!any.some(x => a.includes(norm(x)))) return `missing: ${any.join(' or ')}`
   }
   for (const m of q.mustNot ?? []) if (a.includes(norm(m))) return `must not say: ${m}`
+  const words = a.trim().split(/\s+/).length
+  if (q.maxWords && words > q.maxWords) return `too long: ${words} words, ${q.maxWords} at most`
   return undefined
 }
 

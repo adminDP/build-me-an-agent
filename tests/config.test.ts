@@ -72,5 +72,7 @@ describe('evals', () => {
     expect(checkWords('It is €4.17.', q)).toContain('cash')
     expect(checkWords('€4.17 cash, card is fine', q)).toContain('must not')
     expect(checkWords('', q)).toContain('no answer')
+    expect(checkWords('4.17 cash and a word more', { ...q, maxWords: 5 })).toContain('too long: 6 words')
+    expect(checkWords('4.17 cash and a word', { ...q, maxWords: 5 })).toBeUndefined()
   })
 })

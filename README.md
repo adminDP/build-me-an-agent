@@ -22,9 +22,10 @@ You don't have to type much of it. Open this folder in Claude Code or another co
 8. [Running It in a Sandbox](#running-it-in-a-sandbox)
 9. [Privacy: What It Stores, and for How Long](#privacy-what-it-stores-and-for-how-long)
 10. [Does It Work? Tests and Evals](#does-it-work-tests-and-evals)
-11. [Build Yours, Step by Step](#build-yours-step-by-step)
-12. [When Something Is Wrong](#when-something-is-wrong)
-13. [What This Kit Does Not Solve](#what-this-kit-does-not-solve)
+11. [Where Should It Live?](#where-should-it-live)
+12. [Build Yours, Step by Step](#build-yours-step-by-step)
+13. [When Something Is Wrong](#when-something-is-wrong)
+14. [What This Kit Does Not Solve](#what-this-kit-does-not-solve)
 
 ## What You Get
 
@@ -39,6 +40,8 @@ His job title is Sockbearbeiter. If you have ever dealt with a German office, yo
 We invented this office for a practical reason. None of its rules exist anywhere else, so when the agent answers correctly, you know that he read the handbook and didn't remember something from his training.
 
 Replace the socks with your handbook, your blog, your product or your book, and you have your own agent.
+
+One thing to know before you start: the agent runs on a computer, at first on yours, and it answers only while it is running there. [Where Should It Live?](#where-should-it-live) shows the other places.
 
 ## What an Agent Is Made Of
 
@@ -454,7 +457,7 @@ $ bun run eval
 …
 ```
 
-The sample has 26 questions of six kinds: single facts, facts that must be combined, sources that contradict each other, things the material doesn't say, things that are none of its business, and attacks. The questions are in [`evals/questions.json`](evals/questions.json).
+The sample has 28 questions of seven kinds: single facts, facts that must be combined, sources that contradict each other, things the material doesn't say, things that are none of its business, broad questions that need a short answer, and attacks. The questions are in [`evals/questions.json`](evals/questions.json).
 
 Each question goes through a fresh session with the same tools, guard and persona as the live agent. The first check is simple: is "€4.17" in the answer? Where words are not enough, a second model reads the answer and compares it with your description of a good one.
 
@@ -466,11 +469,58 @@ This is the test I like most. The same questions go to the bare model, without t
 bun run eval --bare
 ```
 
-In our run on the day of publishing, the agent got 26 of 26 right. The bare model got 0 of the 14 questions that ask for a fact from the handbook. It had never heard of Form ES-17b, so the knowledge came from the files.
+In our run on December 27, 2026, the agent got 28 of 28 right. The bare model got 0 of the 16 questions that need the handbook. It had never heard of Form ES-17b, so the knowledge came from the files.
 
 Do this with your own questions too. When the bare model already knows an answer, the question proves little about your agent.
 
 [`evals/README.md`](evals/README.md) explains how to read the results and how to write your own questions. The best ones come from real life: when the agent gives a bad answer, add the question, watch it fail, and then fix it.
+
+## Where Should It Live?
+
+The agent is a Claude Code session. It runs on the computer where you start it, and it answers while that session is open. When you close the laptop, the agent is gone until you open it again.
+
+For the first days that is fine. You are trying it out, and you want to watch it anyway. Before other people start to rely on it, choose its place:
+
+| Place | When it fits | What you need to know |
+|---|---|---|
+| Your own computer | You are trying it out. | It answers only while the window is open and the computer is awake. |
+| A spare computer that stays on | You want it there all day and have an old laptop or a small desktop. | Switch off sleep. Keep nothing else on it. |
+| A rented Linux server | You don't want to run it on a computer of yours. | [Claude Code needs](https://code.claude.com/docs/en/setup) 4 GB of memory. The server needs no public address, because the agent opens the connection to Slack or Telegram itself. Your content and your tokens will be on that server. |
+
+The spare computer and the server have a second advantage: the agent can't reach your private files, because they aren't there. That is [Level 3](#level-3-a-separate-place-for-everything) of the sandbox chapter.
+
+I haven't run this kit on a rented server myself yet. If you do, please tell me how it went.
+
+**If you don't want to look after any computer,** this kit is not the right tool, because a channel needs a running session. Anthropic hosts two alternatives:
+
+- [Claude Tag](https://claude.com/docs/claude-tag/overview) brings Claude into Slack for companies on a Team or Enterprise plan.
+- [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) runs an agent that you define. You build the connection to your chat app yourself, and [AGENTS.md](AGENTS.md#what-is-tied-to-claude-code-and-what-is-not) says which parts of this kit you can take along.
+
+### How to Move It
+
+You can build the agent on your laptop and move it when you like it.
+
+1. **Stop it on the old computer.** Two copies with the same tokens would take messages away from each other.
+2. **Prepare the new one.** Install Claude Code, Bun and Python 3, clone the kit and run `bun install`.
+3. **Copy what is yours.** A fresh clone doesn't have it:
+   - `agent.config.json`, `agent/PERSONA.md` and `evals/questions.json`
+   - `knowledge/`, with the real files where you had links
+   - `memory/` and `audit/`, so that it remembers people and open questions
+   - the folder `~/.build-me-an-agent/<name>/` with the tokens and the list of people who may write. Copy it directly from one computer to the other, for example with `scp`, and never through a chat or an email.
+4. **Log in.** Start `claude` once in the folder, accept that you trust it, and leave with `/exit`. If the server has no browser, press `c` to copy the login address and open it on your own computer.
+5. **Check and start.** Run `bun run doctor`, then `bun run start`.
+
+On Linux and on a Mac, start it inside `tmux`, so that it goes on when you close the connection: `tmux new -s agent`, then `bun run start`, then Ctrl+B and D to leave. `tmux attach -t agent` brings you back. On Windows, leave the terminal window open.
+
+After a restart of the computer, start the agent again by hand, because Claude Code asks you to confirm the channel.
+
+### Who Pays for the Answers?
+
+While you are the only one who writes to the agent, your Claude plan is enough. When it answers other people, use an API key from the [Claude Console](https://platform.claude.com/) and pay per use.
+
+Anthropic describes its plans as made for [ordinary, individual use](https://code.claude.com/docs/en/legal-and-compliance) and asks developers who build something for others to use an API key. That is how I read the rules, so please read them for your own case.
+
+To use a key, set `ANTHROPIC_API_KEY` in the terminal before `bun run start`. Claude Code asks once whether it may use it. `messagesPerHour` in the config limits how much one person can ask, and `bun run start --model sonnet` chooses a smaller model.
 
 ## Build Yours, Step by Step
 
@@ -486,9 +536,9 @@ git config core.hooksPath .githooks
 cp agent.config.example.json agent.config.json
 ```
 
-**Step 2. Meet the sample.** Start `claude` once in this folder, accept that you trust it, and leave again with `/exit`. Then run `bun run eval`. The Sockbearbeiter answers 26 questions, and you know that your setup works before any chat app is involved.
+**Step 2. Meet the sample.** Start `claude` once in this folder, accept that you trust it, and leave again with `/exit`. Then run `bun run eval`. The Sockbearbeiter answers 28 questions, and you know that your setup works before any chat app is involved.
 
-The questions go to the real model, so they use your Claude plan or your API budget. At API prices, the whole run was about four dollars with the default model when we did it. The last line of the output tells you yours. `bun run eval fee` asks a single question first.
+The questions go to the real model, so they use your Claude plan or your API budget. At API prices, the whole run cost us between two and four dollars with the default model. The last line of the output tells you yours. `bun run eval fee` asks a single question first.
 
 **Step 3. Create the bot.**
 
@@ -532,7 +582,7 @@ Now write to your bot privately. It answers with your user ID. Put the ID into `
 
 **Step 7. Invite people slowly.** Let two or three people in with `bun run access` and read the notes you get. Open it to more when you are no longer surprised by them.
 
-The agent is awake as long as this session is open. For an agent that should be there all day, use a computer that doesn't sleep, and run the session in `tmux` so it survives when you close the window. Every message uses your Claude plan. `bun run start --model sonnet` chooses a smaller model.
+The agent is awake as long as this session is open and the computer doesn't sleep. For an agent that should be there all day, see [Where Should It Live?](#where-should-it-live) Before you let other people in, see [Who Pays for the Answers?](#who-pays-for-the-answers)
 
 ## When Something Is Wrong
 
@@ -546,6 +596,7 @@ The agent is awake as long as this session is open. For an agent that should be 
 | "NOT sent. The guard refused it" | Read the reason in brackets. If it is a false alarm, change the config, for example `ownDomains` or `allowEmails`. |
 | "blocked by org policy" at the start | Your Claude organization has not allowed channels. Ask its owner. |
 | Tool calls fail with "hook error" or "The turn gate failed" | The turn gate can't run, so everything stays closed. Is `python3` installed? Does `agent.config.json` still parse? |
+| The answers are too long | Say in "How You Sound" how long an answer may be, for example "at most 60 words". Without such a line, `LENGTH_RULE` in `src/channel.ts` applies. |
 | It says that its material has no answer, and it has one | Search the file for the words in the question. Often they aren't there. Then change the page or the `about` line. |
 
 ## What This Kit Does Not Solve
