@@ -14,7 +14,7 @@ You don't have to type much of it. Open this folder in Claude Code or another co
 
 1. [What You Get](#what-you-get)
 2. [What an Agent Is Made Of](#what-an-agent-is-made-of)
-3. [Who Is It? The Persona](#who-is-it-the-persona)
+3. [Who Is It? The Persona](#who-is-it-the-persona), with [Tune the Answers](#tune-the-answers)
 4. [What Does It Know? Wiring Your Content](#what-does-it-know-wiring-your-content)
 5. [How Does It Hear and Speak? The Channel](#how-does-it-hear-and-speak-the-channel)
 6. [What Can It Do? A Short List of Tools](#what-can-it-do-a-short-list-of-tools)
@@ -610,6 +610,8 @@ bun run start
 Claude Code asks you to confirm the folder, the server of this project and the use of a development channel. The last question is there because this channel is your own and not on Anthropic's list. Read what it says and confirm.
 
 Now write to your bot privately. It answers with your user ID. Put the ID into `agent.config.json` as `owner.userId`, stop the agent and start it again.
+
+Now the agent writes to you first and offers to [tune its answers](#tune-the-answers) with you. You can do that right away, or later with the word `tune`.
 
 **Step 6. Make it yours.** Wire your content, rewrite the first two parts of the persona, and write ten questions about your material. Run `bun run eval` until the answers are right, and [`bun run tune`](#tune-the-answers) until you like how they sound.
 
