@@ -12,6 +12,7 @@
     "forget": "bun scripts/forget.ts",
     "tune": "bun scripts/tune.ts",
     "eval": "bun scripts/eval.ts",
+    "cloud": "bun cloud/setup.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {

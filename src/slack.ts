@@ -8,32 +8,13 @@
 
 import { SocketModeClient } from '@slack/socket-mode'
 import { WebClient } from '@slack/web-api'
-import { decodeSlackEntities, extractBlockUrls, extractSlackUrls } from './links'
-import { renderMarkdown, type Emoji, type Inbound, type Platform, type Sent } from './platform'
+import { extractBlockUrls, extractSlackUrls } from './links'
+import type { Emoji, Inbound, Platform, Sent } from './platform'
+import { fromSlack, toSlack } from './slack-text'
+
+export { fromSlack, toSlack } from './slack-text'
 
 const EMOJI_NAME: Record<Emoji, string> = { '👍': '+1', '❤️': 'heart', '👀': 'eyes', '🎉': 'tada', '🤔': 'thinking_face', '👏': 'clap' }
-
-/** Markdown to Slack's own format. Everything is escaped first, so no answer can carry <!channel> or <@somebody>. */
-export function toSlack(md: string): string {
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  return renderMarkdown(md, {
-    escape: s => esc(s).replace(/^&gt; /gm, '> '),
-    bold: s => `*${s}*`, italic: s => `_${s}_`, strike: s => `~${s}~`,
-    code: s => `\`${s}\``, block: s => `\`\`\`\n${s}\`\`\``,
-    link: (label, url) => `<${esc(url)}|${label}>`,
-  })
-}
-
-/** Slack's format to plain text: <url|label> becomes "label (url)", entities are decoded. */
-export function fromSlack(text: string): string {
-  return decodeSlackEntities(
-    text
-      .replace(/<(https?:\/\/[^|>\s]+)\|([^>]*)>/g, (_, url, label) => (url.includes(label) ? url : `${label} (${url})`))
-      .replace(/<(https?:\/\/[^>\s]+)>/g, '$1')
-      .replace(/<#[A-Z0-9]+\|([^>]+)>/g, '#$1')
-      .replace(/<@([A-Z0-9]+)(?:\|[^>]*)?>/g, '@$1'),
-  )
-}
 
 /**
  * Where to download a file from. The download carries the bot token, so it goes

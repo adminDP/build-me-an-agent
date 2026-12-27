@@ -6,7 +6,10 @@ cd "$(git rev-parse --show-toplevel)"
 input="$(cat)"
 
 # Files that hold your data must never be in the repository.
-if git ls-files | grep -E '^(audit|memory|inbox)/|^knowledge/[^R]|(^|/)\.env|^agent\.config\.json$|settings\.local\.json$'; then
+private='^(audit|memory|inbox)/|(^|/)\.env|settings\.local\.json$'
+# The cloud alternative (cloud/README.md) needs a private repository with your sources and your config in it.
+[ "$(git config --bool agent.cloud || true)" = true ] || private="$private|^knowledge/[^R]|^agent\.config\.json\$"
+if git ls-files | grep -E "$private"; then
   echo "✘ private files are committed (listed above)" >&2; exit 1
 fi
 if command -v gitleaks >/dev/null; then

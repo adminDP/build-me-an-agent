@@ -4,6 +4,9 @@ agent.config.json
 knowledge/*
 !knowledge/README.md
 .claude/settings.local.json
+# The cloud alternative: written by bun run cloud
+cloud/wrangler.json
+.wrangler/
 # Other people's words
 audit/
 memory/

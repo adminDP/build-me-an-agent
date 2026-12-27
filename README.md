@@ -532,7 +532,9 @@ The spare computer and the server have a second advantage: the agent can't reach
 
 I haven't run this kit on a rented server myself yet. If you do, please tell me how it went.
 
-**If you don't want to look after any computer,** this kit is not the right tool, because a channel needs a running session. Anthropic hosts two alternatives:
+**If you don't want to look after any computer,** the channel is not the right tool, because it needs a running session. For an agent that only you talk to, in Slack, this repository has [an alternative that runs in the cloud](cloud/README.md): a fresh Claude Code session answers each question. It needs more accounts and stores your sources and messages at more companies, so read [the comparison](cloud/COMPARISON.md) first.
+
+Anthropic hosts two more:
 
 - [Claude Tag](https://claude.com/docs/claude-tag/overview) brings Claude into Slack for companies on a Team or Enterprise plan.
 - [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) runs an agent that you define. You build the connection to your chat app yourself, and [AGENTS.md](AGENTS.md#what-is-tied-to-claude-code-and-what-is-not) says which parts of this kit you can take along.

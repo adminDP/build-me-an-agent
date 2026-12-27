@@ -31,6 +31,8 @@ They can also do it without you: `bun run tune` in their own terminal, or the wo
 
 **"Put this into my project."** `src/` has no ties to the rest except `agent.config.json` and the folders `audit/`, `memory/` and `inbox/`. Copy `src/`, `scripts/`, `.mcp.json`, `sandbox.json`, `agent/` and the two hooks with their entries in `.claude/settings.json`. Merge settings, never overwrite them.
 
+**"It should run without my computer."** That is the cloud alternative, for one person and Slack only. Show them `cloud/COMPARISON.md` first, then follow `cloud/README.md`. The base stays the default.
+
 **"Build this without Claude."** See the next section.
 
 ## What Is Tied to Claude Code, and What Is Not
@@ -51,7 +53,7 @@ To move it to another harness, keep `src/channel.ts` and replace `notify`: it ge
 
 ## Rules When You Change the Code
 
-- **The guard is in the function that sends.** Every text that leaves goes through `refuse()` in `src/channel.ts`. Never add a second way out.
+- **The guard is in the function that sends.** Every text that leaves goes through `refuse()` in `src/channel.ts`. Never add a second way out. The cloud alternative has its own function that sends, `call()` in `cloud/worker.ts`, and it goes through the same `screen()`.
 - **Fail closed.** When a check breaks, nothing is sent. When the allowlist cannot be read, nobody gets in. The one exception is `reply-check.py`, which is a reminder.
 - **The turn gate is a list of what is allowed.** Do not turn it around into a list of what is forbidden. Its entry in `.claude/settings.json` has `"onFailure": "block"`, so a gate that cannot run is a closed gate. Keep that.
 - **The model never picks a recipient.** It names the message it answers; the server knows the chat. On a chat turn the gate accepts only the `message_id` of a message of that turn.
@@ -59,7 +61,7 @@ To move it to another harness, keep `src/channel.ts` and replace `notify`: it ge
 - **The allowlist is not a tool.** Neither are the config and the tokens. The one exception is `tune`: it can write `preferences` in the config and nothing else. The server takes it only from the owner's user ID in the private chat, refuses it in a turn that read a page or a file, and tells the owner what was saved. Keep all three.
 - **Do not declare `claude/channel/permission`.** It would let people in the chat approve tool calls.
 - **Stay on version 1 of `@modelcontextprotocol/sdk`.** Claude Code does not register a server as a channel when it speaks the MCP protocol revision 2026-07-28 ([MCP docs](https://code.claude.com/docs/en/mcp#push-messages-with-channels)). Version 1 of the SDK does not speak it.
-- **No private data in the repository.** `knowledge/`, `audit/`, `memory/`, `inbox/` and `agent.config.json` are ignored by Git. Keep it that way.
+- **No private data in the repository.** `knowledge/`, `audit/`, `memory/`, `inbox/` and `agent.config.json` are ignored by Git. Keep it that way. The one exception is a private repository for the cloud alternative (`cloud/README.md`, step 4).
 - A new rule needs a test that fails without it.
 
 ## Commands
