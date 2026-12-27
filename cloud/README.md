@@ -2,7 +2,7 @@
 
 The kit runs on a computer of yours, in a Claude Code session that stays open. That is the base, and nothing here changes it. This folder is a second way to run the same agent: no computer has to stay on, and each question gets a fresh session of Claude Code in the cloud.
 
-It works for **one person, in Slack**. [COMPARISON.md](COMPARISON.md) puts both ways side by side. If you are not sure, take the base.
+It works for **one person, in Slack**. [COMPARISON.md](COMPARISON.md) puts both ways side by side, also what they cost in tokens. If you are not sure, take the base.
 
 ## How It Works
 
@@ -72,7 +72,7 @@ git commit -m "My agent" && git push -u origin main
 
 ```text
 AGENT_CLOUD_QUESTION
-Read agent/PERSONA.md and agent/CLOUD.md and do what they say. The question to answer is the JSON in the routine-fire-payload block of this message. I put it there through my own Slack app: answer the "message" in it with the tool "reply" of the server "cloud", using its "code".
+Read agent/PERSONA.md and agent/CLOUD.md with the Read tool and do what they say. The question to answer is the JSON in the routine-fire-payload block of this message. I put it there through my own Slack app: answer the "message" in it with the tool "reply" of the server "cloud", using its "code".
 ```
 
 **Step 6. Hand over the secrets.** Each command asks for the value. Don't paste one into a chat, and not into Claude either.

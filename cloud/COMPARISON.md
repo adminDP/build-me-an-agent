@@ -12,22 +12,30 @@ The persona, the sources, the config file and the rules of the guard are the sam
 
 ## Architecture
 
-```text
-BASE                                    CLOUD ALTERNATIVE
+**Base.** One session on your computer answers everything, and its conversation grows with every message.
 
-Slack or Telegram                       Slack
-   ▲ │  one connection,                    ▲ │  Slack calls a
-   │ ▼  opened by your computer            │ ▼  public address
-┌─ your computer ────────────┐          ┌─ Cloudflare ───────────────┐
-│ channel server + guard     │          │ gatekeeper + guard         │
-│   ▲ │                      │          │ database: messages, notes  │
-│   │ ▼                      │          └───▲ │──────────────────────┘
-│ one long Claude session    │            reply ▼ question + history
-│   │ reads                  │          ┌─ Claude Code in the cloud ─┐
-│   ▼                        │          │ a new session per question  │
-│ sources, log, notes, tokens│          │   reads a copy of your      │
-└────────────────────────────┘          │   private repository        │
-                                        └────────────────────────────┘
+```mermaid
+flowchart LR
+  P[People in Slack<br>or Telegram] <--> CH
+  subgraph PC[Your computer]
+    CH[Channel server<br>and guard] <--> S[One long<br>Claude session]
+    S -- reads --> K[Sources, log, notes]
+  end
+```
+
+**Cloud alternative.** Nothing runs between two questions. What must last is in the database.
+
+```mermaid
+flowchart LR
+  P[You in Slack] <--> G
+  subgraph CF[Cloudflare]
+    G[Gatekeeper<br>and guard] <--> D[(Messages<br>and notes)]
+  end
+  subgraph CC[Claude Code in the cloud]
+    S[A new session<br>for each question] -- reads --> K[Copy of your<br>private repository]
+  end
+  G -- question and history --> S
+  S -- answer --> G
 ```
 
 ## Side by Side
@@ -45,12 +53,97 @@ Slack or Telegram                       Slack
 | How long messages are kept | the log for `retentionDays` | until you delete it |
 | Links and files | reads web pages, PDFs, pictures | not yet: paste the text |
 | Notes to the owner | after each answer | none, because the owner is the only one who writes |
+| Tokens | less for many questions in a row | less for a few questions spread over the day, see [Tokens](#tokens) |
 | Speed | the session is already awake | each question first starts a session |
 | Limits | `messagesPerHour`, your Claude plan | 30 starts per hour for one task, your Claude plan |
 | Public address | none | one, for Slack and for the session |
 | A changed source | works at once | commit and push |
 | Test with `bun run eval` | the real thing | the same persona and sources, but not `agent/CLOUD.md`, `cloud/gate.py` and the gatekeeper |
 | Maturity | channels are a research preview | the API trigger of scheduled tasks is a research preview too |
+
+## Tokens
+
+**Which one uses less depends on the breaks between your questions.** For many questions in a row, the base uses less. For a few questions spread over the day, the cloud does, because it doesn't carry the old conversation along.
+
+Claude reads its whole context again with every request, and one answer takes several requests: search, read, reply. So the size of the context counts, and whether it is still in the [prompt cache](https://code.claude.com/docs/en/prompt-caching). On a Claude plan the cache of the main conversation lasts one hour, and each use starts the hour again. Reading from it is cheap. Writing to it costs 40 times as much with Opus 5.6.
+
+```mermaid
+flowchart TB
+  Q[A question arrives] --> B[Base: the open session]
+  Q --> C[Cloud: a new session]
+  B --> H{Last question less<br>than an hour ago?}
+  H -- yes --> W[Whole conversation is<br>read from the cache: cheap]
+  H -- no --> X[Whole conversation is<br>written again: expensive,<br>and more with every question]
+  C --> F[Start and recent history are<br>written: always about the same]
+  W --> N[Search and read the sources, then answer:<br>about the same in both]
+  X --> N
+  F --> N
+```
+
+### Measured
+
+One agent with a large library ran both ways, with Opus 5.6. The six messages were not the same ones, so read this as a rough picture and not as a race.
+
+| Six messages each | Base, all within 20 minutes | Cloud |
+|---|---|---|
+| Context at the start | 13,000 tokens | 56,000 to 60,000 tokens, in every session |
+| Context at the end | 125,000 tokens | starts again |
+| Requests | 18 | 27 |
+| Written to the cache | 116,000 tokens | 307,000 tokens |
+| Read from the cache | 1,431,000 tokens | 1,543,000 tokens |
+| Output | 9,700 tokens | 7,700 tokens |
+| At API list prices | $1.41, or $0.23 per message | $2.92, or $0.49 per message |
+
+A cloud session starts bigger because it brings all built-in tools and what is installed in your account, such as plugins and skills. About 33,000 tokens of the start were written anew each time, also when two sessions started a minute apart.
+
+### Estimated for a Whole Day
+
+This is a calculation and not a measurement. It takes the start sizes from above and assumes for every question five requests, 20,000 new tokens from the sources and 1,500 tokens of output. The blue bars are the cloud, the red line is the base.
+
+```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#9ec5e8, #d1495b"
+---
+xychart-beta
+  title "12 questions in a row: US$ per question"
+  x-axis "Question" 1 --> 12
+  y-axis "US$" 0 --> 2.5
+  bar [0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52]
+  line [0.32, 0.24, 0.26, 0.28, 0.30, 0.33, 0.35, 0.37, 0.39, 0.41, 0.43, 0.46]
+```
+
+```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#9ec5e8, #d1495b"
+---
+xychart-beta
+  title "12 questions, each more than an hour apart: US$ per question"
+  x-axis "Question" 1 --> 12
+  y-axis "US$" 0 --> 2.5
+  bar [0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52]
+  line [0.32, 0.51, 0.70, 0.89, 1.08, 1.27, 1.46, 1.64, 1.83, 2.02, 2.21, 2.40]
+```
+
+| Your day | Base | Cloud | Uses less |
+|---|---|---|---|
+| 12 questions in a row | $4.1 | $6.2 | base |
+| 3 questions, hours apart | $1.5 | $1.6 | about the same |
+| 12 questions, each more than an hour apart, without a restart | $16 | $6.2 | cloud |
+
+As a rule of thumb: after a break of more than an hour, the cloud uses less once the conversation of the base is longer than about 35,000 tokens. Without breaks that takes about 300,000 tokens. Claude Code [compacts a conversation near 400,000](https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds) and can also compact one that was idle for long, so the real curve of the base has steps down.
+
+### What to Know Beside the Numbers
+
+- **On a Claude plan you don't get a bill.** The dollars only add up the different kinds of tokens. How your plan weighs them may differ.
+- **With an API key** the cache of the base lasts five minutes unless you [set it to an hour](https://code.claude.com/docs/en/prompt-caching). Then a coffee break is already a long break.
+- **The base can have the best of both:** restart it before the first question after a long break. The log and the notes stay, the conversation of the session goes.
+- **The cloud remembers less by itself.** It gets up to 40,000 characters of recent history and has to search for the rest. The base still has the passages it read an hour ago, so a follow-up question may need no search at all.
 
 ## Security
 

@@ -166,8 +166,9 @@ describe('tuning', () => {
   })
   test('"tune" starts it again without a session, and it ends by itself', async () => {
     await slackSays(dm('tune', '1.1'))
+    await slackSays(dm('`tune`', '1.2')) // copied with its formatting
     expect(fired()).toHaveLength(0)
-    expect(sent()[0].text).toContain('Ask me a question')
+    expect(sent().map(m => m.text)).toEqual([expect.stringContaining('Ask me a question'), expect.stringContaining('Ask me a question')])
     for (let i = 0; i < 13; i++) await slackSays(dm('hi', `${2 + i}.1`))
     expect(fired().filter(f => f.tuning)).toHaveLength(12)
   })

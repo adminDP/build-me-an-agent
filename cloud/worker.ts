@@ -169,8 +169,8 @@ async function ask(env: Env, m: Accepted) {
     .bind(m.chat, m.thread, m.ts, 'in', m.user, stored, id, now).run()
   if (!added.meta.changes) return // Slack repeats an event when it is unsure; one answer is enough
 
-  // The owner starts a tuning. That needs no session.
-  if (m.isDM && START.test(m.text)) {
+  // The owner starts a tuning. That needs no session. People copy the word with its formatting: `tune`, *tune*, "tune".
+  if (m.isDM && START.test(m.text.replace(/[`*_~"'“”„‘’]/g, ''))) {
     await set(env, 'tuning', ROUNDS)
     await send(env, { id, ...m }, offer(env.RULES as unknown as AgentConfig, false))
     return
