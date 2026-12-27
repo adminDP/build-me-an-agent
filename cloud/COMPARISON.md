@@ -53,7 +53,7 @@ flowchart LR
 | How long messages are kept | the log for `retentionDays` | until you delete it |
 | Links and files | reads web pages, PDFs, pictures | not yet: paste the text |
 | Notes to the owner | after each answer | none, because the owner is the only one who writes |
-| Tokens | less for many questions in a row | less for a few questions spread over the day, see [Tokens](#tokens) |
+| Tokens | less for questions in a row | less with many breaks of more than an hour, see [Tokens](#tokens) |
 | Speed | the session is already awake | each question first starts a session |
 | Limits | `messagesPerHour`, your Claude plan | 30 starts per hour for one task, your Claude plan |
 | Public address | none | one, for Slack and for the session |
@@ -63,9 +63,9 @@ flowchart LR
 
 ## Tokens
 
-**Which one uses less depends on the breaks between your questions.** For many questions in a row, the base uses less. For a few questions spread over the day, the cloud does, because it doesn't carry the old conversation along.
+**Which one uses less depends on the breaks between your questions.** For questions in a row, the base uses less. With many breaks of more than an hour, the cloud does, because it doesn't carry the old conversation along. For two or three questions a day it hardly matters.
 
-Claude reads its whole context again with every request, and one answer takes several requests: search, read, reply. So the size of the context counts, and whether it is still in the [prompt cache](https://code.claude.com/docs/en/prompt-caching). Within the usage of a Claude plan, the cache of the main conversation lasts one hour, and each use starts the hour again. Reading from it is cheap. Writing to it costs 40 times as much with Opus 5.6.
+Claude reads its whole context again with every request, and one answer takes several requests: search, read, reply. So the size of the context counts, and whether it is still in the [prompt cache](https://code.claude.com/docs/en/prompt-caching). Within the usage of a Claude plan, the cache of the main conversation lasts one hour, and each use starts the hour again. Reading from it is cheap, writing to it is not.
 
 ```mermaid
 flowchart TB
@@ -89,17 +89,31 @@ One agent with a large library ran both ways, with Opus 5.6. The six messages we
 | Context at the start | 13,000 tokens | 56,000 to 60,000 tokens, in every session |
 | Context at the end | 125,000 tokens | starts again |
 | Requests | 18 | 27 |
-| Written to the cache | 116,000 tokens | 307,000 tokens |
+| New: written to the cache | 116,000 tokens | 307,000 tokens |
 | Read from the cache | 1,431,000 tokens | 1,543,000 tokens |
 | Output | 9,700 tokens | 7,700 tokens |
-| At API list prices | $1.41, or $0.23 per message | $2.92, or $0.49 per message |
+| Weighted, see below | 176,000, or 29,000 per message | 365,000, or 61,000 per message |
 
 A cloud session starts bigger because it brings all built-in tools and what is installed in your account, such as plugins and skills. About 33,000 tokens of the start were written anew each time, also when two sessions started a minute apart.
+
+### Three Kinds of Tokens
+
+One total would mislead, because a token read from the cache counts far less than a new one:
+
+| Kind | What it is | Weight |
+|---|---|---|
+| New | read for the first time and written to the cache: passages, or a whole conversation whose cache has expired | 1 |
+| Read from the cache | what Claude has seen before in this session | 1/40 |
+| Output | what Claude writes | 2.5 |
+
+The weights are the ratios of the API prices of Opus 5.6 with a one-hour cache. "Weighted" below is the sum with these weights.
 
 ### Estimated for a Whole Day
 
 This is a calculation and not a measurement. It takes the start sizes from above and assumes for every question five requests, 20,000 new tokens from the sources and 1,500 tokens of output. The blue bars are the cloud, the red line is the base.
 
+**Questions in a row.** The cache stays warm, so the base has few new tokens. What it reads from the cache grows with the conversation.
+
 ```mermaid
 ---
 config:
@@ -108,11 +122,11 @@ config:
       plotColorPalette: "#9ec5e8, #d1495b"
 ---
 xychart-beta
-  title "12 questions in a row: US$ per question"
+  title "In a row: NEW tokens per question"
   x-axis "Question" 1 --> 12
-  y-axis "US$" 0 --> 2.5
-  bar [0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52]
-  line [0.32, 0.24, 0.26, 0.28, 0.30, 0.33, 0.35, 0.37, 0.39, 0.41, 0.43, 0.46]
+  y-axis "Thousand tokens" 0 --> 220
+  bar [53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53]
+  line [33, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20]
 ```
 
 ```mermaid
@@ -123,26 +137,48 @@ config:
       plotColorPalette: "#9ec5e8, #d1495b"
 ---
 xychart-beta
-  title "12 questions, each more than an hour apart: US$ per question"
+  title "In a row: tokens READ FROM THE CACHE per question"
   x-axis "Question" 1 --> 12
-  y-axis "US$" 0 --> 2.5
-  bar [0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52]
-  line [0.32, 0.51, 0.70, 0.89, 1.08, 1.27, 1.46, 1.64, 1.83, 0.45, 0.54, 0.73]
+  y-axis "Thousand tokens" 0 --> 1500
+  bar [332, 332, 332, 332, 332, 332, 332, 332, 332, 332, 332, 332]
+  line [132, 252, 360, 468, 575, 682, 790, 898, 1005, 1112, 1220, 1328]
 ```
 
-| Your day | Base | Cloud | Uses less |
-|---|---|---|---|
-| 12 questions in a row | $4.1 | $6.2 | base |
-| 3 questions, hours apart | $1.5 | $1.6 | about the same |
-| 12 questions, each more than an hour apart, without a restart | $11 | $6.2 | cloud |
+**Long breaks.** Each time, the base has to write its whole conversation again.
+
+```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#9ec5e8, #d1495b"
+---
+xychart-beta
+  title "More than an hour apart: NEW tokens per question"
+  x-axis "Question" 1 --> 12
+  y-axis "Thousand tokens" 0 --> 240
+  bar [53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53]
+  line [33, 54, 76, 98, 119, 140, 162, 184, 205, 36, 58, 79]
+```
+
+| Your day | Way | New | Read from the cache | Output | Weighted |
+|---|---|---|---|---|---|
+| 12 questions in a row | Base | 253,000 | 8.8 million | 18,000 | **519,000** |
+|  | Cloud | 636,000 | 4.0 million | 18,000 | **781,000** |
+| 3 questions, more than an hour apart | Base | 164,000 | 654,000 | 5,000 | **191,000** |
+|  | Cloud | 159,000 | 996,000 | 5,000 | **195,000** |
+| 12 questions, each more than an hour apart | Base | 1.2 million | 5.2 million | 21,000 | **1.4 million** |
+|  | Cloud | 636,000 | 4.0 million | 18,000 | **781,000** |
+
+In a row, the base uses less. With three questions hours apart, both use about the same. With many long breaks, the cloud uses less.
 
 As a rule of thumb: after a break of more than an hour, the cloud uses less once the conversation of the base is longer than about 35,000 tokens. Without breaks that takes about 300,000 tokens.
 
-The drop in the red line is [idle compaction](https://code.claude.com/docs/en/settings-reference#idlecompaction): after about an hour without a message, Claude Code replaces a conversation of 200,000 tokens or more with a summary, shortly before the cache expires. The calculation assumes a summary of 3,000 tokens. It only happens while the computer is awake. Without it, the line keeps rising until [about 367,000 tokens](https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds), where Claude Code compacts in any case.
+The drop in the last red line is [idle compaction](https://code.claude.com/docs/en/settings-reference#idlecompaction): after about an hour without a message, Claude Code replaces a conversation of 200,000 tokens or more with a summary, shortly before the cache expires. The calculation assumes a summary of 3,000 tokens. It only happens while the computer is awake. Without it, the line keeps rising until [about 367,000 tokens](https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds), where Claude Code compacts in any case.
 
 ### What to Know Beside the Numbers
 
-- **On a Pro or Max plan, both ways draw on the same usage limits.** [Scheduled tasks count like interactive sessions](https://code.claude.com/docs/en/routines#usage-and-limits). You don't pay the dollars above. They only add up the different kinds of tokens and show the pattern, and how your plan weighs each kind may differ.
+- **On a Pro or Max plan, both ways draw on the same usage limits.** [Scheduled tasks count like interactive sessions](https://code.claude.com/docs/en/routines#usage-and-limits). Your plan may weigh the three kinds of tokens differently, so take the weighted figures as a pattern and not as a forecast of your limit.
 - **The hour holds only [within the usage your plan includes](https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets).** On paid usage credits beyond it, and with an API key, the cache lasts five minutes unless you set it to an hour. For the base, a coffee break is then already a long break.
 - **The base can have the best of both:** restart it before the first question after a long break. The log and the notes stay, the conversation of the session goes.
 - **The cloud remembers less by itself.** It gets up to 40,000 characters of recent history and has to search for the rest. The base still has the passages it read an hour ago, so a follow-up question may need no search at all.
