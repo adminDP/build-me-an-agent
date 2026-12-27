@@ -62,8 +62,9 @@ test('a message comes in, the answer goes out, a leak does not', async () => {
   const good: any = await client.callTool({ name: 'reply', arguments: { message_id, text: 'In the **duvet cover**.' } })
   expect(good.isError).toBe(false)
   const out = calls.filter(c => c.method === 'sendMessage').map(c => c.body)
-  expect(out).toHaveLength(1)
-  expect(out[0]).toMatchObject({ chat_id: '1111', text: 'In the <b>duvet cover</b>.' })
+  expect(out).toHaveLength(2)
+  expect(out[0].text).toContain('Ask me a question') // the first start offers to tune the answers
+  expect(out[1]).toMatchObject({ chat_id: '1111', text: 'In the <b>duvet cover</b>.' })
 }, 20_000)
 
 test('in an ordinary session it stays offline and offers no tools', async () => {

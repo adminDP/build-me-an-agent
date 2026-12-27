@@ -30,6 +30,12 @@ function linkedFolders(cfg: AgentConfig): string[] {
   return [...out]
 }
 
+/**
+ * Claude Code cuts the instructions of a server at 4,096 characters, older versions at 2,048. A long list of
+ * sources would lose its end without a word, so the limit goes up.
+ */
+export const CLAUDE_ENV = { AGENT_LIVE: '1', CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH: '16384' }
+
 /** The same flags for the live agent and for the evals, so the evals test the real thing. */
 export function claudeArgs(cfg: AgentConfig): string[] {
   const dirs = linkedFolders(cfg)
@@ -63,6 +69,6 @@ if (import.meta.main) {
     '--dangerously-load-development-channels', 'server:agent',
     ...process.argv.slice(2),
   ]
-  const p = Bun.spawn(['claude', ...args], { cwd: root, env: { ...process.env, AGENT_LIVE: '1' }, stdio: ['inherit', 'inherit', 'inherit'] })
+  const p = Bun.spawn(['claude', ...args], { cwd: root, env: { ...process.env, ...CLAUDE_ENV }, stdio: ['inherit', 'inherit', 'inherit'] })
   process.exit(await p.exited)
 }

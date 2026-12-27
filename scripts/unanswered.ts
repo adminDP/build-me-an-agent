@@ -10,8 +10,8 @@ import { resolve } from 'node:path'
 import { Store, type Row } from '../src/store'
 
 export function unanswered(rows: Row[], since: number): Row[] {
-  // An emoji on the message counts as an answer, like it does in the reply check. The note to the owner does not.
-  const done = new Set(rows.filter(r => r.dir === 'out' && !r.blocked && r.kind !== 'owner_note').map(r => r.ref))
+  // An emoji on the message counts as an answer, like it does in the reply check. The note to the owner and the line about a saved setting do not.
+  const done = new Set(rows.filter(r => r.dir === 'out' && !r.blocked && r.kind !== 'owner_note' && r.kind !== 'notice').map(r => r.ref))
   return rows.filter(r => r.dir === 'in' && r.addressed && Date.parse(r.at) >= since && !done.has(r.ref))
 }
 

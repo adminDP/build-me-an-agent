@@ -4,6 +4,7 @@
  *   audit/messages-YYYY-MM.jsonl  every message in and out, written by the server
  *   audit/tools-YYYY-MM.jsonl     links read and files opened
  *   memory/notes.json             one short note per person and chat, written by the model
+ *   memory/tuning.json            whether a tuning of the answers is going on (tuning.ts)
  *   inbox/                        files people sent
  *
  * All of it holds other people's words, so all of it is in .gitignore, expires
@@ -31,8 +32,8 @@ export type Row = {
   files?: number
   /** The guard refused an answer. Only the rule is logged, never the text. */
   blocked?: string
-  /** Not an answer in words: the note to the owner about an answer, or an emoji on the message. */
-  kind?: 'owner_note' | 'reaction'
+  /** Not an answer in words: the note to the owner about an answer, an emoji on the message, or a line of the server about a saved setting. */
+  kind?: 'owner_note' | 'reaction' | 'notice'
 }
 
 const month = (d = new Date()) => d.toISOString().slice(0, 7)
@@ -55,14 +56,15 @@ function replaceFile(file: string, body: string) {
 export class Store {
   readonly auditDir: string
   readonly inboxDir: string
+  readonly memoryDir: string
   private readonly notesFile: string
 
   constructor(root: string) {
     this.auditDir = join(root, 'audit')
     this.inboxDir = join(root, 'inbox')
-    const memoryDir = join(root, 'memory')
-    for (const d of [this.auditDir, this.inboxDir, memoryDir]) mkdirSync(d, { recursive: true, mode: 0o700 })
-    this.notesFile = join(memoryDir, 'notes.json')
+    this.memoryDir = join(root, 'memory')
+    for (const d of [this.auditDir, this.inboxDir, this.memoryDir]) mkdirSync(d, { recursive: true, mode: 0o700 })
+    this.notesFile = join(this.memoryDir, 'notes.json')
   }
 
   private append(file: string, rec: unknown) {

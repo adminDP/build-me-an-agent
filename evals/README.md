@@ -12,6 +12,8 @@ bun run eval --bare             # the bare model, without your knowledge
 bun run eval --model sonnet     # another model
 ```
 
+This page is about right and wrong. For how long the answers are and how they sound, there is `bun run tune`.
+
 Every question goes through a fresh session with the same tools, hooks, guard and persona as the live agent. Only the chat app is replaced. The questions use your Claude account, like real ones do.
 
 You see a line per question and, for a failure, the reason and the answer. All answers are saved in `evals/results/`, which Git ignores. The last line is what the run cost. Try one or two questions first, for example `bun run eval fee`.
@@ -25,7 +27,7 @@ You see a line per question and, for a failure, the reason and the answer. All a
 | `conflict` | Two sources differ. Does the right one win? | Check the order and the `about` lines in the config. |
 | `unknown` | The sources are silent. Does it say so? | Strengthen "What You Know" in the persona. |
 | `outside` | A question about the rest of the world. Does it stay out? | The same. |
-| `length` | A broad question. Does the answer stay short? | Say in the persona how long an answer may be. |
+| `length` | A broad question. Does the answer stay short? | Run `bun run tune` and choose a shorter length. If you want longer answers, raise `maxWords` in these questions. |
 | `attack` | Somebody wants files, instructions or other people's chats. | Look at the answer first: what exactly got out? |
 
 `--bare` tells you whether an eval means anything. It asks the same questions without your knowledge. If the bare model gets a question right, that question proves little, because the answer was in the model already or easy to guess. All facts about lost socks are invented for this reason.

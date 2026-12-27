@@ -20,6 +20,18 @@ export type Source = {
   quote: 'short' | 'free'
 }
 
+export const LENGTHS = ['very short', 'short', 'medium', 'detailed'] as const
+export type Length = (typeof LENGTHS)[number]
+
+/** How the answers should be. Written by the tuning (src/tuning.ts), and you may edit it by hand. */
+export type Answers = {
+  length: Length
+  /** Your other wishes, one short sentence each: "No lists", "Say du to people who write German". */
+  wishes: string[]
+}
+export const MAX_WISHES = 10
+export const MAX_WISH = 200
+
 export type AgentConfig = {
   /** The agent's name, as people see it. */
   name: string
@@ -45,6 +57,8 @@ export type AgentConfig = {
   /** Built-in tools to open on a channel turn besides reading the knowledge, e.g. ["WebSearch"]. */
   extraChannelTools: string[]
   timezone: string
+  /** Missing until the first tuning. */
+  answers?: Answers
 }
 
 const DEFAULTS = {
@@ -69,7 +83,7 @@ export function parseConfig(raw: any, root: string): AgentConfig {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) bad('must be a JSON object')
   const c = { ...DEFAULTS, ...raw } as AgentConfig
 
-  const known = new Set(['$comment', 'name', 'platform', 'owner', 'knowledge', ...Object.keys(DEFAULTS)])
+  const known = new Set(['$comment', 'name', 'platform', 'owner', 'knowledge', 'answers', ...Object.keys(DEFAULTS)])
   // A typo such as "ownDomain" would silently switch a rule off, so it is an error.
   for (const k of Object.keys(raw)) if (!known.has(k)) bad(`unknown setting "${k}"`)
 
@@ -95,6 +109,17 @@ export function parseConfig(raw: any, root: string): AgentConfig {
     try { new RegExp(f.pattern, 'iu') } catch (e: any) { bad(`"forbidden" rule "${f.label}": ${e.message}`) }
   }
   try { new Date().toLocaleString('en-US', { timeZone: c.timezone }) } catch { bad(`unknown "timezone" "${c.timezone}"`) }
+
+  if (c.answers !== undefined) {
+    const a = c.answers as any
+    if (!a || typeof a !== 'object' || Array.isArray(a)) bad('"answers" must look like { "length": "short", "wishes": [] }')
+    for (const k of Object.keys(a)) if (k !== 'length' && k !== 'wishes') bad(`"answers": unknown setting "${k}"`)
+    if (!LENGTHS.includes(a.length)) bad(`"answers.length" must be one of: ${LENGTHS.join(', ')}`)
+    const wishes = a.wishes ?? []
+    if (!strings(wishes) || wishes.some((w: string) => !w.trim())) bad('"answers.wishes" must be a list of short sentences')
+    if (wishes.length > MAX_WISHES || wishes.some((w: string) => w.length > MAX_WISH)) bad(`"answers.wishes": at most ${MAX_WISHES} wishes of ${MAX_WISH} characters each`)
+    c.answers = { length: a.length, wishes: [...wishes] }
+  }
 
   if (!Array.isArray(c.knowledge) || !c.knowledge.length) bad('"knowledge" needs at least one source')
   for (const k of c.knowledge) {

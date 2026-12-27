@@ -134,9 +134,9 @@ describe('what the model hears', () => {
     await again.inbound({ id: 'later', links: [], files: [], text: 'hi', ...SAM, ...group })
     expect(heard[0].first_contact).toBeUndefined()
   })
-  test('the tools: five, and none of them takes a chat or a recipient', () => {
+  test('the tools: six, and none of them takes a chat or a recipient', () => {
     const tools = rig().channel.tools()
-    expect(tools.map(t => t.name)).toEqual(['reply', 'react', 'read_url', 'read_file', 'remember'])
+    expect(tools.map(t => t.name)).toEqual(['reply', 'react', 'read_url', 'read_file', 'remember', 'tune'])
     for (const t of tools) expect(Object.keys(t.inputSchema.properties).join(' ')).not.toMatch(/chat|channel|user|to\b/)
   })
   test('it is told to be short, also when the persona was rewritten without a word about length', () => {

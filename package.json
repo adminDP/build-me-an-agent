@@ -10,6 +10,7 @@
     "access": "bun scripts/access.ts",
     "unanswered": "bun scripts/unanswered.ts",
     "forget": "bun scripts/forget.ts",
+    "tune": "bun scripts/tune.ts",
     "eval": "bun scripts/eval.ts",
     "typecheck": "tsc --noEmit -p ."
   },
