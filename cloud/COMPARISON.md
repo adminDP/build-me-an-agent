@@ -65,7 +65,7 @@ flowchart LR
 
 **Which one uses less depends on the breaks between your questions.** For many questions in a row, the base uses less. For a few questions spread over the day, the cloud does, because it doesn't carry the old conversation along.
 
-Claude reads its whole context again with every request, and one answer takes several requests: search, read, reply. So the size of the context counts, and whether it is still in the [prompt cache](https://code.claude.com/docs/en/prompt-caching). On a Claude plan the cache of the main conversation lasts one hour, and each use starts the hour again. Reading from it is cheap. Writing to it costs 40 times as much with Opus 5.6.
+Claude reads its whole context again with every request, and one answer takes several requests: search, read, reply. So the size of the context counts, and whether it is still in the [prompt cache](https://code.claude.com/docs/en/prompt-caching). Within the usage of a Claude plan, the cache of the main conversation lasts one hour, and each use starts the hour again. Reading from it is cheap. Writing to it costs 40 times as much with Opus 5.6.
 
 ```mermaid
 flowchart TB
@@ -127,21 +127,23 @@ xychart-beta
   x-axis "Question" 1 --> 12
   y-axis "US$" 0 --> 2.5
   bar [0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52, 0.52]
-  line [0.32, 0.51, 0.70, 0.89, 1.08, 1.27, 1.46, 1.64, 1.83, 2.02, 2.21, 2.40]
+  line [0.32, 0.51, 0.70, 0.89, 1.08, 1.27, 1.46, 1.64, 1.83, 0.45, 0.54, 0.73]
 ```
 
 | Your day | Base | Cloud | Uses less |
 |---|---|---|---|
 | 12 questions in a row | $4.1 | $6.2 | base |
 | 3 questions, hours apart | $1.5 | $1.6 | about the same |
-| 12 questions, each more than an hour apart, without a restart | $16 | $6.2 | cloud |
+| 12 questions, each more than an hour apart, without a restart | $11 | $6.2 | cloud |
 
-As a rule of thumb: after a break of more than an hour, the cloud uses less once the conversation of the base is longer than about 35,000 tokens. Without breaks that takes about 300,000 tokens. Claude Code [compacts a conversation near 400,000](https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds) and can also compact one that was idle for long, so the real curve of the base has steps down.
+As a rule of thumb: after a break of more than an hour, the cloud uses less once the conversation of the base is longer than about 35,000 tokens. Without breaks that takes about 300,000 tokens.
+
+The drop in the red line is [idle compaction](https://code.claude.com/docs/en/settings-reference#idlecompaction): after about an hour without a message, Claude Code replaces a conversation of 200,000 tokens or more with a summary, shortly before the cache expires. The calculation assumes a summary of 3,000 tokens. It only happens while the computer is awake. Without it, the line keeps rising until [about 367,000 tokens](https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds), where Claude Code compacts in any case.
 
 ### What to Know Beside the Numbers
 
-- **On a Claude plan you don't get a bill.** The dollars only add up the different kinds of tokens. How your plan weighs them may differ.
-- **With an API key** the cache of the base lasts five minutes unless you [set it to an hour](https://code.claude.com/docs/en/prompt-caching). Then a coffee break is already a long break.
+- **On a Pro or Max plan, both ways draw on the same usage limits.** [Scheduled tasks count like interactive sessions](https://code.claude.com/docs/en/routines#usage-and-limits). You don't pay the dollars above. They only add up the different kinds of tokens and show the pattern, and how your plan weighs each kind may differ.
+- **The hour holds only [within the usage your plan includes](https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets).** On paid usage credits beyond it, and with an API key, the cache lasts five minutes unless you set it to an hour. For the base, a coffee break is then already a long break.
 - **The base can have the best of both:** restart it before the first question after a long break. The log and the notes stay, the conversation of the session goes.
 - **The cloud remembers less by itself.** It gets up to 40,000 characters of recent history and has to search for the rest. The base still has the passages it read an hour ago, so a follow-up question may need no search at all.
 
