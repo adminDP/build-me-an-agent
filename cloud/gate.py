@@ -4,7 +4,12 @@ The gate of the cloud alternative (cloud/README.md): what a session may do that
 was started for one question from Slack.
 
 `bun run cloud` adds this file to .claude/settings.json, next to the turn gate
-and not in its place. Without the mark below in the session it does nothing.
+and not in its place. On your own computer it does nothing without the mark.
+
+In the cloud it is closed by default. A session without the mark may use no tool
+at all, because a forgotten mark looks like any other session. To work on the
+agent in the cloud, use a second environment with the variable OPEN below. A
+prompt cannot set it, and the mark wins over it.
 
 A session with the mark answers a stranger's words from its first to its last
 turn, so it stays closed for good. Open are:
@@ -32,6 +37,7 @@ spec.loader.exec_module(turn_gate)
 deny, text_of = turn_gate.deny, turn_gate.text_of
 
 MARK = "AGENT_CLOUD_QUESTION"  # in the saved prompt of the scheduled task
+OPEN = "AGENT_CLOUD_WORKSHOP"  # set to 1 in a cloud environment in which you work on the agent yourself
 TOOLS = "mcp__cloud__"
 FILES = ["agent/PERSONA.md", "agent/CLOUD.md"]
 TEXT_FILE = re.compile(r"\.(md|mdx|txt|csv|json|ya?ml|html?)$", re.I)  # as in src/guard.ts
@@ -130,8 +136,12 @@ def main():
             sys.stderr.write("Nobody has seen an answer yet. Send it with the reply tool, also when the answer is no.\n")
             sys.exit(2)
         return
-    if ours is None and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        deny("The session file is not written yet, so nobody can tell who asked. Try again.")
+    if not ours and os.environ.get("CLAUDE_CODE_REMOTE") == "true" and os.environ.get(OPEN) != "1":
+        if ours is None:
+            deny("The session file is not written yet, so nobody can tell who asked. Try again.")
+        deny("Closed: the prompt of this cloud session does not hold the line %s. If it answers questions from Slack, "
+             "add that line to the prompt of the scheduled task (cloud/README.md, step 5). If you work on the agent here, "
+             "use a cloud environment with the variable %s=1, and never the one of the scheduled task." % (MARK, OPEN))
     if ours:
         root = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd()
         before_tool(str(payload.get("tool_name") or ""), payload.get("tool_input") or {}, root)

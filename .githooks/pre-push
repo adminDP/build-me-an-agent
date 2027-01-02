@@ -8,7 +8,17 @@ input="$(cat)"
 # Files that hold your data must never be in the repository.
 private='^(audit|memory|inbox)/|(^|/)\.env|settings\.local\.json$'
 # The cloud alternative (cloud/README.md) needs a private repository with your sources and your config in it.
-[ "$(git config --bool agent.cloud || true)" = true ] || private="$private|^knowledge/[^R]|^agent\.config\.json\$"
+if [ "$(git config --bool agent.cloud || true)" = true ]; then
+  # Only to a repository that is private for sure. "Could not find out" counts as public. $2 is the address Git pushes to.
+  seen="$(gh repo view "${2:-}" --json visibility --jq .visibility </dev/null 2>/dev/null || true)"
+  if [ "$seen" != PRIVATE ]; then
+    echo "✘ agent.cloud is on, so your sources may be in here, and this is not a private repository: ${seen:-could not find out}" >&2
+    [ -n "$seen" ] || echo "  The check needs GitHub's command line: install gh, then run gh auth login" >&2
+    exit 1
+  fi
+else
+  private="$private|^knowledge/[^R]|^agent\.config\.json\$"
+fi
 if git ls-files | grep -E "$private"; then
   echo "✘ private files are committed (listed above)" >&2; exit 1
 fi

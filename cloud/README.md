@@ -27,7 +27,7 @@ flowchart LR
 
 ## Set It Up
 
-You need a Claude plan with [scheduled tasks](https://code.claude.com/docs/en/routines) (a research preview, so details may change), a Cloudflare account, a **private** GitHub repository and Node.js for Cloudflare's `wrangler`.
+You need a Claude plan with [scheduled tasks](https://code.claude.com/docs/en/routines) (a research preview, so details may change), a Cloudflare account, a **private** GitHub repository, Node.js for Cloudflare's `wrangler`, and [GitHub's command line](https://cli.github.com) `gh`, signed in.
 
 **Step 1. Get the agent right on your computer first.** Follow the README up to step 6, with Slack. Your member ID must be in `owner.userId`.
 
@@ -57,7 +57,8 @@ The last line adds the gatekeeper to `.mcp.json`.
 
 ```bash
 git remote set-url origin git@github.com:you/your-private-repository.git
-git config agent.cloud true     # tells the pre-push check that this is on purpose
+git config core.hooksPath .githooks   # switches the pre-push check on
+git config agent.cloud true           # your sources may go along, but only to a private repository
 git add -f agent.config.json knowledge
 git add .
 git commit -m "My agent" && git push -u origin main
@@ -68,7 +69,7 @@ git commit -m "My agent" && git push -u origin main
 1. At [claude.ai/code](https://claude.ai/code), create a cloud environment with **Limited** network access. The only allowed domain is the address of your gatekeeper, without `https://`. Leave the package managers off.
 2. At [claude.ai/code/routines](https://claude.ai/code/routines), create a task with this environment and your private repository only. Remove all connectors, and don't put it into a project: there it would not load `.mcp.json`.
 3. Add an **API** trigger. It gives you an address and a token.
-4. Use this prompt. The first line is the mark that closes the gate.
+4. Use this prompt. The first line is the mark: without it the gate refuses every tool, and no answer comes.
 
 ```text
 AGENT_CLOUD_QUESTION
@@ -124,4 +125,7 @@ npx wrangler d1 execute DB --remote --command "DELETE FROM settings WHERE key = 
 | No 👀 | `npx wrangler tail` in `cloud/`. Is `owner.userId` your own ID? In a channel, did you mention the agent? |
 | "I could not start on this" | `FIRE_URL` or `FIRE_TOKEN` is wrong, or a limit is reached. One task takes 30 starts per hour. |
 | 👀 and then "This took too long" | Open the run at claude.ai/code/routines. Often the domain of the gatekeeper is missing in the environment. |
+| 👀 and then "This took too long", and the run says "Closed" | The first line of the prompt in step 5 is missing or mistyped. |
+| Your own cloud session on this repository is "Closed" | Work in a second cloud environment with the variable `AGENT_CLOUD_WORKSHOP=1`. Never set it in the environment of the scheduled task. |
+| The push is refused as "not a private repository" | Look at the visibility of the repository on GitHub, or run `gh auth login`. |
 | Tool calls fail with "The cloud gate failed" | Is `agent.config.json` in the repository? |

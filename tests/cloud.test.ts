@@ -1,7 +1,8 @@
 import { Database } from 'bun:sqlite'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { createHmac } from 'node:crypto'
-import { readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import worker, { accept, type Env } from '../cloud/worker'
 import { cloudPrompt, problems, withGate, withServer, wranglerConfig } from '../cloud/setup'
@@ -277,10 +278,20 @@ describe('the cloud session', () => {
     expect(gate('Bash', { command: 'ls' }, [RUN, { type: 'user', promptId: 'p2', message: { content: 'now fix it' } }])).toBe(false)
     expect(gate('Bash', { command: 'ls' }, [])).toBe(false)
   })
-  test('the gate leaves every other session alone', () => {
-    const typed = [{ type: 'user', promptId: 'p1', message: { content: 'fix the tests' } }]
-    expect(gate('Bash', { command: 'ls' }, typed)).toBe(true)
-    expect(gate('Bash', { command: 'ls' }, [], 'PreToolUse', { CLAUDE_CODE_REMOTE: '' })).toBe(true)
+  const typed = [{ type: 'user', promptId: 'p1', message: { content: 'AGENT_CLOUD_QUESTIO Answer.' } }]
+  test('without the mark, a session in the cloud may use no tool', () => {
+    for (const [t, a] of [['Bash', { command: 'ls' }], ['Read', { file_path: join(root, 'agent/PERSONA.md') }], ['mcp__cloud__reply', { code: 'x', text: 'hi' }]] as const)
+      expect([t, gate(t, a, typed)]).toEqual([t, false])
+    for (const v of ['', '0', 'true']) expect(gate('Bash', { command: 'ls' }, typed, 'PreToolUse', { AGENT_CLOUD_WORKSHOP: v })).toBe(false)
+  })
+  test('only the variable opens it for work on the agent, and never for a question', () => {
+    const workshop = { AGENT_CLOUD_WORKSHOP: '1' }
+    expect(gate('Bash', { command: 'ls' }, typed, 'PreToolUse', workshop)).toBe(true)
+    expect(gate('Bash', { command: 'ls' }, [RUN], 'PreToolUse', workshop)).toBe(false)
+    expect(gate('Bash', { command: 'ls' }, [{ type: 'user', message: { content: 'AGENT_CLOUD_WORKSHOP=1 fix it' } }])).toBe(false)
+  })
+  test('the gate leaves the sessions on your own computer alone', () => {
+    for (const rows of [typed, []]) expect(gate('Bash', { command: 'ls' }, rows, 'PreToolUse', { CLAUDE_CODE_REMOTE: '' })).toBe(true)
     expect(gate('', {}, typed, 'Stop')).toBe(true)
   })
   test('cannot send a page of a source, but a short quote', () => {
@@ -295,6 +306,34 @@ describe('the cloud session', () => {
     expect(gate('', {}, [RUN], 'Stop')).toBe(false)
     expect(gate('', {}, [RUN, reply, result(true)], 'Stop')).toBe(false)
     expect(gate('', {}, [RUN, reply, result(false)], 'Stop')).toBe(true)
+  })
+})
+
+describe('the pre-push check', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agent-push-'))
+  const git = (...a: string[]) => Bun.spawnSync(['git', '-C', dir, ...a])
+  const command = (name: string, body: string) => writeFileSync(join(dir, 'bin', name), `#!/bin/sh\n${body}\n`, { mode: 0o755 })
+  mkdirSync(join(dir, 'bin'))
+  for (const c of ['bun', 'gitleaks']) command(c, 'exit 0') // the rest of the hook is not the point here
+  git('init', '-q')
+  writeFileSync(join(dir, 'agent.config.json'), '{}')
+  git('add', 'agent.config.json')
+  /** gh: what it prints, or undefined when it fails. */
+  function push(cloud: boolean, gh?: string) {
+    git('config', 'agent.cloud', String(cloud))
+    command('gh', gh === undefined ? 'exit 1' : `[ "$3" = git@github.com:kim/agent.git ] && echo ${gh}`)
+    const r = Bun.spawnSync(['bash', join(ROOT, '.githooks/pre-push'), 'origin', 'git@github.com:kim/agent.git'],
+      { cwd: dir, stdin: Buffer.from(''), env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}` } })
+    return { ok: r.exitCode === 0, said: r.stderr.toString() }
+  }
+  test('with the cloud on, sources go to a private repository and nowhere else', () => {
+    expect(push(true, 'PRIVATE').ok).toBe(true)
+    expect(push(true, 'PUBLIC')).toMatchObject({ ok: false, said: expect.stringContaining('PUBLIC') })
+    expect(push(true, 'INTERNAL').ok).toBe(false)
+    expect(push(true)).toMatchObject({ ok: false, said: expect.stringContaining('could not find out') })
+  })
+  test('with the cloud off, they go nowhere', () => {
+    expect(push(false, 'PRIVATE').ok).toBe(false)
   })
 })
 
